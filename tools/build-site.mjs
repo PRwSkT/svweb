@@ -10,8 +10,49 @@ const siteUrl = (process.env.SITE_URL || "https://somkidvittaya.ac.th").replace(
 const defaultPortalUrl = process.env.SV_PORTAL_URL || "https://sv-portal.somkidvittaya.ac.th";
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://ufsqavndpjphowuacxfi.supabase.co';
-const supabaseKey = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmc3Fhdm5kcGpwaG93dWFjeGZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExMTM4NzgsImV4cCI6MjA5NjY4OTg3OH0.fpaVZY8i7YQLRewcv3cuEZR_P9wNz1rWs5Q1UOk3Hz0';
+const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable_bi6FJMmLsPv85TEnpRwp6Q_uRH9I4JP';
 const supabase = createClient(supabaseUrl, supabaseKey);
+
+function isForMainSite(item) {
+  if (!item || !Array.isArray(item.site_targets) || item.site_targets.length === 0) return true;
+  return item.site_targets.includes('somkidvittaya');
+}
+
+function isNewsVisible(item) {
+  if (!isForMainSite(item)) return false;
+  if (item.is_published === false) return false;
+  if (item.scheduled_at && new Date(item.scheduled_at) > new Date()) return false;
+  return true;
+}
+
+function isAlbumVisible(item) {
+  if (!isForMainSite(item)) return false;
+  return item.is_published !== false;
+}
+
+function sortAlbumPhotos(photos) {
+  return [...(photos || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+}
+
+function pickLocale(item, fieldBase, locale) {
+  if (!item) return '';
+  if (locale === 'th') return item[`${fieldBase}_th`] || item[`${fieldBase}_en`] || '';
+  if (locale === 'en') return item[`${fieldBase}_en`] || item[`${fieldBase}_th`] || '';
+  const zhVal = item[`${fieldBase}_zh`] || item[`${fieldBase}_en`] || item[`${fieldBase}_th`] || '';
+  return String(zhVal).replace(/Somkidvittaya\s*学校/g, 'somkidvittaya学校');
+}
+
+function formatDate(val, locale, opts) {
+  if (!val) return '';
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return '';
+  const localeCode = locale === 'th' ? 'th-TH' : locale === 'zh' ? 'zh-CN' : 'en-US';
+  return d.toLocaleDateString(localeCode, opts);
+}
+
+function safeJsonForScript(obj) {
+  return JSON.stringify(obj).replace(/<\//g, '<\\/');
+}
 
 // Fetch dynamic data for build
 let dynamicData = { personnel: [], news: [], albums: [], calendar: [], documents: [] };
@@ -26,8 +67,14 @@ try {
   ]);
   
   if (results[0].status === 'fulfilled' && results[0].value.data) dynamicData.personnel = results[0].value.data;
-  if (results[1].status === 'fulfilled' && results[1].value.data) dynamicData.news = results[1].value.data;
-  if (results[2].status === 'fulfilled' && results[2].value.data) dynamicData.albums = results[2].value.data;
+  if (results[1].status === 'fulfilled' && results[1].value.data) {
+    dynamicData.news = results[1].value.data.filter(isNewsVisible);
+  }
+  if (results[2].status === 'fulfilled' && results[2].value.data) {
+    dynamicData.albums = results[2].value.data
+      .filter(isAlbumVisible)
+      .map((a) => ({ ...a, album_photos: sortAlbumPhotos(a.album_photos) }));
+  }
   if (results[3].status === 'fulfilled' && results[3].value.data) dynamicData.calendar = results[3].value.data;
   if (results[4].status === 'fulfilled' && results[4].value.data) dynamicData.documents = results[4].value.data;
   console.log(`Fetched ${dynamicData.personnel.length} personnel, ${dynamicData.news.length} news, ${dynamicData.albums.length} albums, ${dynamicData.calendar.length} events, ${dynamicData.documents.length} docs.`);
@@ -167,7 +214,7 @@ const pages = Array.from(pageMap.values());
 const seoFallback = {
   th: ["โรงเรียนสมคิดวิทยา | Somkidvittaya School", "โรงเรียนสมคิดวิทยา โรงเรียนสองภาษา จ.ระยอง สำหรับเตรียมอนุบาล ปฐมวัย และประถมศึกษา"],
   en: ["Somkidvittaya School", "Somkidvittaya School is a bilingual school in Rayong for Pre-Kindergarten, Kindergarten, and Primary."],
-  zh: ["Somkidvittaya学校", "Somkidvittaya学校是罗勇府双语学校，提供幼儿预备班、幼儿园和小学课程。"]
+  zh: ["somkidvittaya学校", "somkidvittaya学校是罗勇府双语学校，提供幼儿预备班、幼儿园和小学课程。"]
 };
 
 function t(page, key, locale) {
@@ -376,7 +423,7 @@ function footer(locale) {
     <div class="footer-grid">
       <div class="footer-col">
         <img src="/assets/images/logo-white.png" loading="lazy" alt="Somkidvittaya School" width="55" height="55" style="height: 55px; width: auto; margin-bottom: 15px;">
-        <strong>${locale === "th" ? "โรงเรียนสมคิดวิทยา" : locale === "zh" ? "Somkidvittaya学校" : "Somkidvittaya School"}</strong>
+        <strong>${locale === "th" ? "โรงเรียนสมคิดวิทยา" : locale === "zh" ? "somkidvittaya学校" : "Somkidvittaya School"}</strong>
         <p>${escapeHtml(schoolAddress)}<br>Tel: <a href="tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}">${escapeHtml(siteSettings.phone)}</a><br>Email: <a href="mailto:${siteSettings.email}">${escapeHtml(siteSettings.email)}</a></p>
         <div class="footer-social" style="margin-top: 20px;">
           <a href="${escapeHtml(siteSettings.facebook)}" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg></a>
@@ -652,24 +699,38 @@ function news(locale) {
   const featured = items[0] || {
     id: 'empty',
     title_th: 'ข่าวสารและกิจกรรม',
+    title_en: 'News & Updates',
+    title_zh: '最新动态',
     content_th: 'ติดตามข่าวสารและกิจกรรมจากทางโรงเรียน',
+    content_en: 'Follow the latest school news and activities.',
+    content_zh: '关注学校最新新闻和活动。',
     cover_image_url: assetPath('', 'real-4.jpg'),
     published_at: new Date().toISOString()
   };
   const listItems = items.slice(1, 4); // show next 3
-  
+
   // Try to find album collage for featured
   let collageHtml = '';
   if (featured.album_id) {
      const album = (dynamicData.albums || []).find(a => a.id === featured.album_id);
-     if (album && album.album_photos && album.album_photos.length > 0) {
-        const photos = album.album_photos.slice(0, 3); // take up to 3 photos
+     const sortedPhotos = sortAlbumPhotos(album?.album_photos);
+     if (sortedPhotos.length > 0) {
+        const photos = sortedPhotos.slice(0, 3); // take up to 3 photos
+        const viewAlbumLabel = locale === "th"
+          ? "ดูรูปภาพทั้งหมดในอัลบั้ม →"
+          : locale === "zh"
+            ? "查看相册中的所有照片 →"
+            : "View all photos in album →";
         collageHtml = `<div class="news-collage" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px;">
-           ${photos.map(p => `<img src="${escapeHtml(p.image_url || p.photo_url)}" alt="Album photo" loading="lazy" width="400" height="300" style="width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:8px;">`).join('')}
+           ${photos.map(p => `<img src="${escapeHtml(p.image_url || p.photo_url)}" alt="${escapeHtml(pickLocale(p, 'caption', locale) || 'Album photo')}" loading="lazy" width="400" height="300" style="width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:8px;">`).join('')}
         </div>
-        <div style="margin-top: 10px; font-size: 0.85rem; color: var(--sv-gold);"><i class="fas fa-images"></i> ${locale === "th" ? "ดูรูปภาพทั้งหมดในอัลบั้ม →" : "View all photos in album →"}</div>`;
+        <div style="margin-top: 10px; font-size: 0.85rem; color: var(--sv-gold);"><i class="fas fa-images"></i> ${viewAlbumLabel}</div>`;
      }
   }
+
+  const featuredTitle = pickLocale(featured, 'title', locale);
+  const featuredSnippet = pickLocale(featured, 'excerpt', locale) || pickLocale(featured, 'content', locale);
+  const featuredDate = formatDate(featured.published_at || featured.created_at, locale, { month: 'short', day: 'numeric' });
 
   return `<section class="section" data-animate="fade-up">
     <div class="section-heading">
@@ -677,19 +738,19 @@ function news(locale) {
       <h2>${locale === "th" ? "ข่าวสารและกิจกรรม" : locale === "en" ? "Latest Announcements" : "最新动态"}</h2>
     </div>
     <div class="news-board">
-      <div class="news-featured" data-news-id="${escapeHtml(featured.id || '')}" role="button" tabindex="0" style="position: relative; display: block; height: 380px;">
-        <img src="${featured.cover_image_url || assetPath('', 'real-4.jpg')}" alt="${escapeHtml(featured[`title_${locale}`] || featured.title_th)}" width="800" height="500" loading="lazy" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; margin: 0;">
+      <div class="news-featured" data-news-id="${escapeHtml(featured.id || '')}" data-news-slug="${escapeHtml(featured.slug || '')}" role="button" tabindex="0" style="position: relative; display: block; height: 380px;">
+        <img src="${escapeHtml(featured.cover_image_url || assetPath('', 'real-4.jpg'))}" alt="${escapeHtml(featuredTitle)}" width="800" height="500" loading="lazy" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; margin: 0;">
         <div class="news-featured-content" style="position: absolute; bottom: 0; left: 0; width: 100%; z-index: 2; padding: 60px 30px 30px; background: linear-gradient(to top, rgba(9, 27, 48, 0.95) 0%, rgba(9, 27, 48, 0.6) 60%, transparent 100%); display: flex; flex-direction: column; justify-content: flex-end;">
-          <span style="font-size: 0.8rem; font-weight: 700; color: var(--sv-gold); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">${new Date(featured.published_at || featured.created_at).toLocaleDateString(locale === 'th' ? 'th-TH' : 'en-US', {month:'short', day:'numeric'})}</span>
-          <h3 style="margin: 0 0 10px 0; color: #ffffff; font-size: 1.5rem;">${escapeHtml(featured[`title_${locale}`] || featured.title_th)}</h3>
-          <p style="font-size: 0.95rem; color: rgba(255,255,255,0.8); margin-bottom: 0;">${escapeHtml((featured[`content_${locale}`] || featured.content_th || "").substring(0, 100))}...</p>
+          <span style="font-size: 0.8rem; font-weight: 700; color: var(--sv-gold); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">${escapeHtml(featuredDate)}</span>
+          <h3 style="margin: 0 0 10px 0; color: #ffffff; font-size: 1.5rem;">${escapeHtml(featuredTitle)}</h3>
+          <p style="font-size: 0.95rem; color: rgba(255,255,255,0.8); margin-bottom: 0;">${escapeHtml(featuredSnippet.substring(0, 100))}${featuredSnippet.length > 100 ? '...' : ''}</p>
           ${collageHtml}
         </div>
       </div>
       <div class="news-list">
-        ${listItems.length > 0 ? listItems.map((item) => `<div class="news-row" data-news-id="${escapeHtml(item.id || '')}" role="button" tabindex="0">
-          <div class="news-date">${new Date(item.published_at || item.created_at).toLocaleDateString(locale === 'th' ? 'th-TH' : 'en-US', {month:'short', day:'numeric'})}</div>
-          <div class="news-title">${escapeHtml(item[`title_${locale}`] || item.title_th)}</div>
+        ${listItems.length > 0 ? listItems.map((item) => `<div class="news-row" data-news-id="${escapeHtml(item.id || '')}" data-news-slug="${escapeHtml(item.slug || '')}" role="button" tabindex="0">
+          <div class="news-date">${escapeHtml(formatDate(item.published_at || item.created_at, locale, { month: 'short', day: 'numeric' }))}</div>
+          <div class="news-title">${escapeHtml(pickLocale(item, 'title', locale))}</div>
         </div>`).join("") : ""}
         <a href="${localizedPath("/news/", locale)}" class="news-row news-more-link" style="margin-top: auto; border: none;">
           <div class="news-title" style="color: var(--sv-crimson); font-weight: 700;">${locales[locale].readMore} &rarr;</div>
@@ -703,19 +764,19 @@ function newsArchive(locale) {
   const items = getMergedNews(locale);
 
   const renderCard = (item) => {
-    const title = item[`title_${locale}`] || item.title_th || "";
-    const content = item[`content_${locale}`] || item.content_th || "";
-    const date = new Date(item.published_at || item.created_at).toLocaleDateString(locale === 'th' ? 'th-TH' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    const title = pickLocale(item, 'title', locale);
+    const snippet = pickLocale(item, 'excerpt', locale) || pickLocale(item, 'content', locale);
+    const date = formatDate(item.published_at || item.created_at, locale, { year: 'numeric', month: 'short', day: 'numeric' });
     const cover = item.cover_image_url || assetPath('', 'real-4.jpg');
 
-    return `<article class="news-card" data-news-id="${escapeHtml(item.id || '')}" role="button" tabindex="0">
+    return `<article class="news-card" data-news-id="${escapeHtml(item.id || '')}" data-news-slug="${escapeHtml(item.slug || '')}" role="button" tabindex="0">
       <div class="news-card-img">
-        <img src="${cover}" alt="${escapeHtml(title)}" loading="lazy" width="600" height="380">
-        <span class="news-card-date">${date}</span>
+        <img src="${escapeHtml(cover)}" alt="${escapeHtml(title)}" loading="lazy" width="600" height="380">
+        <span class="news-card-date">${escapeHtml(date)}</span>
       </div>
       <div class="news-card-body">
         <h3>${escapeHtml(title)}</h3>
-        <p>${escapeHtml(content.substring(0, 120))}${content.length > 120 ? '...' : ''}</p>
+        <p>${escapeHtml(snippet.substring(0, 120))}${snippet.length > 120 ? '...' : ''}</p>
         <div class="news-card-action">
           <span class="news-read-btn">${locale === 'th' ? 'อ่านข่าวฉบับเต็ม' : locale === 'zh' ? '阅读全文' : 'Read full story'} &rarr;</span>
         </div>
@@ -782,7 +843,7 @@ function formSection(locale, name = "contact") {
 function contact(locale) {
   const l = locales[locale];
   return `<section class="section contact-grid">
-    <div class="contact-card"><h2>${locale === "th" ? "ข้อมูลติดต่อ" : locale === "en" ? "Contact Information" : "联系方式"}</h2><p>${locale === "th" ? "โรงเรียนสมคิดวิทยา" : locale === "zh" ? "Somkidvittaya学校" : "Somkidvittaya School"}<br>${escapeHtml(l.address || siteSettings.address).replace(/\n/g, "<br>")}<br>Tel: ${escapeHtml(siteSettings.phone)}<br>Email: ${escapeHtml(siteSettings.email)}${siteSettings.line ? `<br>LINE: ${escapeHtml(siteSettings.line)}` : ''}</p><div class="hero-actions">${button(locales[locale].ctaTour, "#contact-form", "primary")}${button(locale === "th" ? "โทรหาเรา" : locale === "en" ? "Call Us" : "致电", `tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}`, "secondary")}</div></div>
+    <div class="contact-card"><h2>${locale === "th" ? "ข้อมูลติดต่อ" : locale === "en" ? "Contact Information" : "联系方式"}</h2><p>${locale === "th" ? "โรงเรียนสมคิดวิทยา" : locale === "zh" ? "somkidvittaya学校" : "Somkidvittaya School"}<br>${escapeHtml(l.address || siteSettings.address).replace(/\n/g, "<br>")}<br>Tel: ${escapeHtml(siteSettings.phone)}<br>Email: ${escapeHtml(siteSettings.email)}${siteSettings.line ? `<br>LINE: ${escapeHtml(siteSettings.line)}` : ''}</p><div class="hero-actions">${button(locales[locale].ctaTour, "#contact-form", "primary")}${button(locale === "th" ? "โทรหาเรา" : locale === "en" ? "Call Us" : "致电", `tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}`, "secondary")}</div></div>
     <div class="map-wrapper" style="width: 100%; height: 100%; min-height: 400px; background: #e0e0e0; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow);">
       <iframe title="Map to Somkidvittaya School Rayong" loading="lazy" style="width:100%; height:100%; border:0;" src="https://maps.google.com/maps?q=${encodeURIComponent('โรงเรียนสมคิดวิทยา')}&t=&z=16&ie=UTF8&iwloc=B&output=embed" allowfullscreen="" referrerpolicy="no-referrer-when-downgrade" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
     </div>
@@ -790,9 +851,9 @@ function contact(locale) {
 }
 
 function directorQuote(locale) {
-  const dQuote = locale === "th" ? "“ทุกความตั้งใจของเราในวันนี้ คือการสร้างสรรค์พื้นที่แห่งอนาคตที่ดีที่สุดให้กับลูกหลานของเรา เพราะความสำเร็จที่ยิ่งใหญ่ที่สุดของโรงเรียนสมคิดวิทยา คือการได้เห็นเด็ก ๆ เติบโตอย่างงดงามและมีความสุขในทุก ๆ วัน”" : locale === "en" ? "\"Every effort we make today is dedicated to creating the best future environment for our children. The greatest success of Somkidvittaya School is seeing our students grow beautifully and happily every single day.\"" : "“我们今天所付出的每一份努力，都是为了给孩子创造最好的未来空间。Somkidvittaya学校最大的成功，就是看到孩子们每天都在美丽和快乐中成长。”";
+  const dQuote = locale === "th" ? "“ทุกความตั้งใจของเราในวันนี้ คือการสร้างสรรค์พื้นที่แห่งอนาคตที่ดีที่สุดให้กับลูกหลานของเรา เพราะความสำเร็จที่ยิ่งใหญ่ที่สุดของโรงเรียนสมคิดวิทยา คือการได้เห็นเด็ก ๆ เติบโตอย่างงดงามและมีความสุขในทุก ๆ วัน”" : locale === "en" ? "\"Every effort we make today is dedicated to creating the best future environment for our children. The greatest success of Somkidvittaya School is seeing our students grow beautifully and happily every single day.\"" : "“我们今天所付出的每一份努力，都是为了给孩子创造最好的未来空间。somkidvittaya学校最大的成功，就是看到孩子们每天都在美丽和快乐中成长。”";
   const dName = locale === "th" ? "นาย ณัฐวัฒน์ สงเคราะห์ธรรม" : locale === "en" ? "Mr. Nattawat Songkrotham" : "Nattawat Songkrotham 先生";
-  const dTitle = locale === "th" ? "ผู้อำนวยการโรงเรียนสมคิดวิทยา" : locale === "en" ? "Director of Somkidvittaya School" : "Somkidvittaya学校校长";
+  const dTitle = locale === "th" ? "ผู้อำนวยการโรงเรียนสมคิดวิทยา" : locale === "en" ? "Director of Somkidvittaya School" : "somkidvittaya学校校长";
   const dCta = locale === "th" ? "อ่านสารจากผู้อำนวยการ" : locale === "en" ? "Read Director's Message" : "阅读校长致辞";
 
   const mQuote = locale === "th" ? "“เราเชื่อมั่นว่ารากฐานทางการศึกษาที่มีคุณภาพ ย่อมเกิดจากความพร้อมของ 'นิเวศทางการศึกษา' เราจึงให้ความสำคัญกับการเตรียมความพร้อมในทุกองค์ประกอบ เพื่อสนับสนุนการเรียนรู้และตอบโจทย์ในทุกความสนใจของเด็ก ๆ ทีมงาน SV ทุกคนมุ่งมั่นที่จะร่วมกันสร้างสรรค์นิเวศแห่งการเรียนรู้แห่งนี้ ให้พร้อมตอบรับทุกความต้องการ และผลักดันให้ก้าวต่อไปของนักเรียนมั่นคงที่สุด”" : locale === "en" ? "\"We believe that a high-quality educational foundation stems from a well-prepared 'Learning Ecosystem.' We prioritize readiness in every component to support learning and answer every child's interests. The entire SV team is dedicated to co-creating this ecosystem to propel our students' next steps with the utmost stability.\"" : "“我们坚信，高质量教育的基础源于完备的‘学习生态系统’。因此，我们重视所有要素的准备工作，以支持学习并满足孩子们的各种兴趣。SV全体团队致力于共同打造这个学习生态系统，准备好满足一切需求，并极力推动学生迈出最稳健的下一步。”";
@@ -882,7 +943,7 @@ function directorFullMessage(page, locale) {
 
 function homeVideoSection(locale) {
   const title = locale === "th" ? "แนะนำโรงเรียน" : locale === "en" ? "School Introduction" : "学校介绍";
-  const subtitle = locale === "th" ? "Somkidvittaya School" : locale === "en" ? "Somkidvittaya School" : "Somkidvittaya 学校";
+  const subtitle = locale === "th" ? "Somkidvittaya School" : locale === "en" ? "Somkidvittaya School" : "somkidvittaya学校";
   const desc = locale === "th" ? "รับชมวิดีโอแนะนำโรงเรียน เพื่อทำความรู้จักกับแนวทางการจัดการเรียนการสอน สภาพแวดล้อม และความตั้งใจของเราในการสร้างพื้นที่แห่งการเรียนรู้สำหรับเด็ก ๆ" : locale === "en" ? "Watch our school introduction video to learn more about our teaching approach, environment, and our dedication to creating a wonderful learning space for children." : "观看我们的学校介绍视频，了解我们的教学方法、环境以及我们致力于为孩子们创造美好学习空间的决心。";
 
   return `<section class="section video-section" style="padding-top: 2rem; padding-bottom: 4rem;">
@@ -916,7 +977,7 @@ function parentVoices(locale) {
       quote: {
         th: "“มีความเปลี่ยนแปลงไปในทางที่ดีขึ้นในหลายๆด้าน ตั้งแต่ย้ายมาเรียนที่สมคิดวิทยา ลูกมีความสุขในการไปโรงเรียนทุกวัน ลูกกลับบ้านมาเล่าเรื่องโรงเรียนด้วยความสนุกสนาน กล้าคิด กล้าแสดงออก มีความชอบและอยากทำกิจกรรมกับทางโรงเรียนทุกกิจกรรม เป็นการตัดสินใจที่ดีและคุ้มค่าที่สุดในการหาสังคมโรงเรียนที่ดี สำหรับอนาคตของลูกค่ะ”",
         en: "\"We have seen positive changes in many aspects since moving to Somkidvittaya. My child is happy to go to school every day, comes home excitedly sharing stories, and has become more confident in expressing thoughts. They are eager to participate in every school activity. Choosing this school was the best and most worthwhile decision to provide a great social environment for my child's future.\"",
-        zh: "“自从转到Somkidvittaya学校后，我们在很多方面都看到了积极的变化。孩子每天都很开心地去上学，回家后总是兴奋地分享学校里的趣事，变得更加自信，勇于表达自己的想法，并且渴望参与学校的各项活动。为了孩子未来的良好社交环境，选择这所学校是我们做出的最明智、最有价值的决定。”"
+        zh: "“自从转到somkidvittaya学校后，我们在很多方面都看到了积极的变化。孩子每天都很开心地去上学，回家后总是兴奋地分享学校里的趣事，变得更加自信，勇于表达自己的想法，并且渴望参与学校的各项活动。为了孩子未来的良好社交环境，选择这所学校是我们做出的最明智、最有价值的决定。”"
       },
       name: { th: "คุณแม่น้องฟินิกซ์", en: "Phoenix's Mother", zh: "Phoenix的母亲" },
       grade: { th: "อนุบาล 3", en: "Kindergarten 3", zh: "幼儿园大班" }
@@ -926,7 +987,7 @@ function parentVoices(locale) {
       quote: {
         th: "“ตั้งแต่ตัดสินใจส่งลูกสาวมาเรียนที่โรงเรียนสมคิดวิทยา รู้สึกได้ถึงการเปลี่ยนแปลงในทางที่ดีขึ้นอย่างชัดเจน ลูกมีความสุขกับการไปโรงเรียนทุกวัน กลับมาเล่าเรื่องราวต่าง ๆ ด้วยความสนุกสนาน และมีความมั่นใจ กล้าคิด กล้าแสดงออกมากขึ้น ลูกเป็นเด็กขยัน ตั้งใจเรียน และมีผลการเรียนที่ดีขึ้นอย่างต่อเนื่อง ที่สำคัญคือคุณครูทุกท่านตั้งใจสอน ดูแล และอบรมนักเรียนด้วยความเอาใจใส่ ทำให้ผู้ปกครองรู้สึกมั่นใจและประทับใจเป็นอย่างมาก การตัดสินใจเลือกโรงเรียนสมคิดวิทยาให้ลูก ถือเป็นการตัดสินใจที่ดีและคุ้มค่าที่สุด เพราะได้เห็นลูกมีความสุข เติบโตอย่างมีคุณภาพ และมีพัฒนาการที่ดีขึ้นในทุก ๆ ด้านค่ะ”",
         en: "\"Since we decided to enroll our daughter at Somkidvittaya School, we've clearly noticed positive changes. She is happy going to school every day, enthusiastically shares stories, and has grown more confident and expressive. She is diligent, attentive in class, and her academic performance keeps improving. Most importantly, all the teachers are dedicated, caring, and nurture the students with great attention, giving parents immense confidence and satisfaction. Choosing Somkidvittaya was the best and most rewarding decision, as we see our child happy, growing with quality, and developing well in every aspect.\"",
-        zh: "“自从决定把女儿送到Somkidvittaya学校以来，我们清楚地感受到了积极的变化。她每天都很开心地去上学，回家后兴高采烈地分享各种故事，变得更加自信和敢于表达。她现在很勤奋，学习专心，成绩也在不断进步。最重要的是，所有的老师都非常尽责，用心教导和照顾学生，这让家长感到无比安心和满意。选择Somkidvittaya是我们做出的最好、最值得的决定，因为我们看到孩子不仅快乐，而且在各方面都得到了高质量的成长和发展。”"
+        zh: "“自从决定把女儿送到somkidvittaya学校以来，我们清楚地感受到了积极的变化。她每天都很开心地去上学，回家后兴高采烈地分享各种故事，变得更加自信和敢于表达。她现在很勤奋，学习专心，成绩也在不断进步。最重要的是，所有的老师都非常尽责，用心教导和照顾学生，这让家长感到无比安心和满意。选择Somkidvittaya是我们做出的最好、最值得的决定，因为我们看到孩子不仅快乐，而且在各方面都得到了高质量的成长和发展。”"
       },
       name: { th: "คุณแม่น้องรักเอย", en: "Rakaeoy's Mother", zh: "Rakaeoy的母亲" },
       grade: { th: "ประถมศึกษาปีที่ 6", en: "Grade 6", zh: "小学六年级" }
@@ -1159,22 +1220,22 @@ function photoGallery(locale) {
   const albums = dynamicData.albums || [];
   
   if (albums.length === 0) {
-    return `<section class="section gallery-hub"><div class="container text-center"><p>${locale === 'th' ? 'ยังไม่มีอัลบั้มในขณะนี้' : 'No albums available.'}</p></div></section>`;
+    return `<section class="section gallery-hub"><div class="container text-center"><p>${locale === 'th' ? 'ยังไม่มีอัลบั้มในขณะนี้' : locale === 'zh' ? '暂无相册。' : 'No albums available.'}</p></div></section>`;
   }
 
   const renderAlbum = (album) => {
-    const title = locale === 'th' ? album.title_th : (album.title_en || album.title_th);
-    const date = new Date(album.event_date).toLocaleDateString(locale === 'th' ? 'th-TH' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-    const cover = album.cover_image_url || (album.album_photos?.[0]?.image_url) || '/assets/images/placeholder.jpg';
-    const count = album.album_photos ? album.album_photos.length : 0;
-    
-    // Using a lightbox trick or just displaying it
-    // For a static site, we can just link to a lightbox or expand it. We'll use a simple grid here.
-    return `<div class="album-card">
-      <div class="album-cover"><img src="${cover}" alt="${title}" loading="lazy" width="600" height="400" /></div>
+    const title = pickLocale(album, 'title', locale);
+    const date = formatDate(album.event_date || album.created_at, locale, { year: 'numeric', month: 'long', day: 'numeric' });
+    const sortedPhotos = sortAlbumPhotos(album.album_photos);
+    const cover = album.cover_image_url || sortedPhotos[0]?.image_url || sortedPhotos[0]?.photo_url || '/assets/images/placeholder.jpg';
+    const count = sortedPhotos.length;
+    const countLabel = locale === 'th' ? 'รูปภาพ' : locale === 'zh' ? '张照片' : 'Photos';
+
+    return `<div class="album-card" data-album-id="${escapeHtml(album.id)}" role="button" tabindex="0">
+      <div class="album-cover"><img src="${escapeHtml(cover)}" alt="${escapeHtml(title)}" loading="lazy" width="600" height="400" /></div>
       <div class="album-info">
         <h3>${escapeHtml(title)}</h3>
-        <p class="meta"><span>${date}</span> • ${count} ${locale === 'th' ? 'รูปภาพ' : 'Photos'}</p>
+        <p class="meta"><span>${escapeHtml(date)}</span> • ${count} ${countLabel}</p>
       </div>
     </div>`;
   };
@@ -1188,8 +1249,75 @@ function photoGallery(locale) {
   </section>`;
 }
 
+function newsArticleSection(page, locale) {
+  const item = page.newsItem || {};
+  const dateStr = formatDate(item.published_at || item.created_at, locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  const defaultBadge = locale === 'th' ? 'ข่าวประชาสัมพันธ์' : locale === 'zh' ? '新闻动态' : 'News & Announcement';
+  const badge = item.category && item.category !== 'activity' ? item.category : defaultBadge;
+  const title = pickLocale(item, 'title', locale);
+  const content = pickLocale(item, 'content', locale);
+  const coverUrl = item.cover_image_url || '';
+
+  const album = item.album_id
+    ? (dynamicData.albums || []).find((a) => String(a.id) === String(item.album_id))
+    : null;
+  const photos = sortAlbumPhotos(album?.album_photos);
+
+  const videoHtml = item.video_url
+    ? /\.(mp4|mov|webm)(\?|$)/i.test(item.video_url)
+      ? `<div class="news-article-video"><video controls playsinline preload="metadata" src="${escapeHtml(item.video_url)}"></video></div>`
+      : `<p style="margin-bottom: 24px;"><a class="button secondary small" href="${validateUrl(item.video_url)}" target="_blank" rel="noopener noreferrer">${locale === 'th' ? 'รับชมวิดีโอกิจกรรม' : locale === 'zh' ? '观看活动视频' : 'Watch Activity Video'} &nearr;</a></p>`
+    : '';
+
+  const galleryHtml = photos.length > 0
+    ? `<div class="news-modal-gallery">
+        <h4 class="news-modal-gallery-title"><i class="fas fa-images"></i> ${locale === 'th' ? 'ภาพกิจกรรมในงาน' : locale === 'zh' ? '活动相册' : 'Event Photo Gallery'} (${photos.length})</h4>
+        <div class="news-modal-gallery-grid">
+          ${photos.map((p) => {
+            const url = p.image_url || p.photo_url || '';
+            const cap = pickLocale(p, 'caption', locale) || title || 'Album photo';
+            return url ? `<a href="${validateUrl(url)}" target="_blank" rel="noopener noreferrer"><img src="${validateUrl(url)}" alt="${escapeHtml(cap)}" loading="lazy"></a>` : '';
+          }).join('')}
+        </div>
+      </div>`
+    : '';
+
+  const sl = item.social_links || {};
+  const socialButtons = [];
+  if (sl.facebook) {
+    socialButtons.push(`<a class="button ghost small" href="${validateUrl(sl.facebook)}" target="_blank" rel="noopener noreferrer">Facebook &nearr;</a>`);
+  }
+  if (sl.instagram) {
+    socialButtons.push(`<a class="button ghost small" href="${validateUrl(sl.instagram)}" target="_blank" rel="noopener noreferrer">Instagram &nearr;</a>`);
+  }
+  const socialHtml = socialButtons.length > 0
+    ? `<div class="news-social-links">${socialButtons.join('')}</div>`
+    : '';
+
+  return `<article class="news-article-section">
+    <a class="news-article-back" href="${localizedPath('/news/', locale)}">&larr; ${locale === 'th' ? 'กลับไปหน้าข่าวสารทั้งหมด' : locale === 'zh' ? '返回所有新闻' : 'Back to all news'}</a>
+    <header class="news-article-header">
+      <div class="news-modal-meta">
+        <span class="news-modal-date">${escapeHtml(dateStr)}</span>
+        <span class="news-modal-badge">${escapeHtml(badge)}</span>
+      </div>
+      <h2 class="news-article-title">${escapeHtml(title)}</h2>
+    </header>
+    ${coverUrl ? `<div class="news-article-cover"><img src="${validateUrl(coverUrl)}" alt="${escapeHtml(title)}"></div>` : ''}
+    ${videoHtml}
+    <div class="news-article-body">${escapeHtml(content)}</div>
+    ${galleryHtml}
+    ${socialHtml}
+  </article>`;
+}
+
 function bodyContent(page, locale) {
   if (page.type === "success") return "";
+  if (page.type === "news-article") return newsArticleSection(page, locale);
   if (page.type === "director") return directorFullMessage(page, locale);
   if (page.type === "home") return homeSections(page, locale);
   if (page.type === "about") return aboutSections(page, locale);
@@ -1230,7 +1358,62 @@ function structuredData(page, locale) {
     sameAs: [siteSettings.facebook, siteSettings.instagram, siteSettings.youtube].filter(Boolean)
   };
   
-  const scripts = [`<script type="application/ld+json">${JSON.stringify(org)}</script>`];
+  const scripts = [`<script type="application/ld+json">${safeJsonForScript(org)}</script>`];
+
+  if (page.type === "news-article" && page.newsItem) {
+    const item = page.newsItem;
+    const articleTitle = pickLocale(item, "title", locale);
+    const articleDesc = (pickLocale(item, "excerpt", locale) || pickLocale(item, "content", locale)).slice(0, 220);
+    const articleImg = item.og_image_url || item.cover_image_url || `${siteUrl}/assets/images/real-1.jpg`;
+    const newsArticleLd = {
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      headline: articleTitle,
+      description: articleDesc,
+      image: [articleImg],
+      datePublished: item.published_at || item.created_at || new Date().toISOString(),
+      dateModified: item.updated_at || item.published_at || item.created_at || new Date().toISOString(),
+      mainEntityOfPage: pageUrl(page.path, locale),
+      publisher: {
+        "@type": "School",
+        name: "Somkidvittaya School",
+        logo: {
+          "@type": "ImageObject",
+          url: `${siteUrl}/assets/images/logo.png`
+        }
+      }
+    };
+    scripts.push(`<script type="application/ld+json">${safeJsonForScript(newsArticleLd)}</script>`);
+
+    const homePage = pages.find(p => p.id === "home") || pages[0];
+    const newsPage = pages.find(p => p.type === "news");
+    const breadcrumb = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: t(homePage, "title", locale),
+          item: pageUrl("/", locale)
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: newsPage ? t(newsPage, "title", locale) : (locale === "th" ? "ข่าวสาร" : locale === "zh" ? "新闻动态" : "News"),
+          item: pageUrl("/news/", locale)
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: articleTitle,
+          item: pageUrl(page.path, locale)
+        }
+      ]
+    };
+    scripts.push(`<script type="application/ld+json">${safeJsonForScript(breadcrumb)}</script>`);
+    return scripts.join("\n  ");
+  }
   
   if (page.id !== "home") {
     const homePage = pages.find(p => p.id === "home") || pages[0];
@@ -1252,7 +1435,7 @@ function structuredData(page, locale) {
         }
       ]
     };
-    scripts.push(`<script type="application/ld+json">${JSON.stringify(breadcrumb)}</script>`);
+    scripts.push(`<script type="application/ld+json">${safeJsonForScript(breadcrumb)}</script>`);
   }
   
   return scripts.join("\n  ");
@@ -1261,7 +1444,7 @@ function structuredData(page, locale) {
 function html(page, locale, cssHash, jsHash, faviconHash) {
   let fallbackSuffix = " | Somkidvittaya School";
   if (locale === "th") fallbackSuffix = " | โรงเรียนสมคิดวิทยา";
-  else if (locale === "zh") fallbackSuffix = " | Somkidvittaya学校";
+  else if (locale === "zh") fallbackSuffix = " | somkidvittaya学校";
   const fallbackTitle = `${t(page, "title", locale)}${fallbackSuffix}`;
   const fallbackDescription = `${t(page, "summary", locale)} ${seoFallback[locale][1]}`;
   let title, description;
@@ -1278,6 +1461,9 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
     title = fallbackTitle;
     description = fallbackDescription.slice(0, 230);
   }
+
+  const ogType = page.type === "news-article" ? "article" : "website";
+  const ogImage = page.ogImageUrl || absoluteAssetUrl(page.image, "real-1.jpg");
   
   const alternates = Object.keys(locales).map((code) => `<link rel="alternate" hreflang="${code}" href="${pageUrl(page.path, code)}">`).join("\n  ");
   const xDefault = `<link rel="alternate" hreflang="x-default" href="${pageUrl(page.path, "th")}">`;
@@ -1297,15 +1483,15 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
   
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="${ogType}">
   <meta property="og:url" content="${pageUrl(page.path, locale)}">
-  <meta property="og:image" content="${absoluteAssetUrl(page.image, "real-1.jpg")}">
+  <meta property="og:image" content="${escapeHtml(ogImage)}">
   <meta property="og:locale" content="${locale === "th" ? "th_TH" : locale === "en" ? "en_US" : "zh_CN"}">
   
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
-  <meta name="twitter:image" content="${absoluteAssetUrl(page.image, "real-1.jpg")}">
+  <meta name="twitter:image" content="${escapeHtml(ogImage)}">
   
   <link rel="preload" as="image" href="${assetPath(page.image, "real-1.jpg")}">
   <link rel="preload" as="font" type="font/ttf" href="/assets/fonts/SukhumvitSet-Text.ttf" crossorigin>
@@ -1357,20 +1543,61 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
         <div class="news-modal-body" id="modal-news-body"></div>
         <div class="news-modal-gallery" id="modal-news-gallery"></div>
         <div class="news-modal-footer">
+          <div class="news-modal-footer-actions" id="modal-news-actions"></div>
           <button type="button" class="button secondary small" data-close-modal>${locale === 'th' ? 'ปิดหน้าต่าง' : locale === 'zh' ? '关闭窗口' : 'Close'}</button>
         </div>
       </div>
     </div>
   </div>
-  <script>
-    window.__SV_NEWS__ = ${JSON.stringify(getMergedNews(locale))};
-    window.__SV_ALBUMS__ = ${JSON.stringify(dynamicData.albums || [])};
-  </script>
+  <script type="application/json" id="sv-news-data">${safeJsonForScript(getMergedNews(locale))}</script>
+  <script type="application/json" id="sv-albums-data">${safeJsonForScript(dynamicData.albums || [])}</script>
   <script src="/main.js?v=${jsHash}" defer></script>
   <script src="https://unpkg.com/feather-icons@4.29.2/dist/feather.min.js" integrity="sha384-qEqAs1VsN9WH2myXDbiP2wGGIttL9bMRZBKCl54ZnzpDlVqbYANP9vMaoT/wvQcf" crossorigin="anonymous"></script>
 </body>
 </html>`;
 }
+
+function buildNewsArticlePages() {
+  const seenSlugs = new Set();
+  const articlePages = [];
+  for (const item of dynamicData.news || []) {
+    const rawSlug = item.slug || String(item.id || '').trim();
+    if (!rawSlug) continue;
+    const articleSlug = rawSlug.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+|-+$/g, '') || String(item.id);
+    if (seenSlugs.has(articleSlug)) continue;
+    seenSlugs.add(articleSlug);
+
+    const titleTh = pickLocale(item, 'title', 'th');
+    const titleEn = pickLocale(item, 'title', 'en');
+    const titleZh = pickLocale(item, 'title', 'zh');
+    const summaryTh = (pickLocale(item, 'excerpt', 'th') || pickLocale(item, 'content', 'th')).slice(0, 180);
+    const summaryEn = (pickLocale(item, 'excerpt', 'en') || pickLocale(item, 'content', 'en')).slice(0, 180);
+    const summaryZh = (pickLocale(item, 'excerpt', 'zh') || pickLocale(item, 'content', 'zh')).slice(0, 180);
+    const ogImageUrl = item.og_image_url || item.cover_image_url || absoluteAssetUrl('', 'real-1.jpg');
+
+    articlePages.push({
+      id: `news-article-${articleSlug}`,
+      path: `/news/${articleSlug}/`,
+      image: item.cover_image_url || 'real-4.jpg',
+      ogImageUrl,
+      nav: 'news',
+      type: 'news-article',
+      newsItem: item,
+      eyebrow: {
+        th: 'ข่าวสารและกิจกรรม',
+        en: 'News & Updates',
+        zh: '最新动态',
+      },
+      title: { th: titleTh, en: titleEn, zh: titleZh },
+      summary: { th: summaryTh, en: summaryEn, zh: summaryZh },
+      lastmod: item.updated_at || item.published_at || item.created_at ? new Date(item.updated_at || item.published_at || item.created_at) : new Date(),
+    });
+  }
+  return articlePages;
+}
+
+const newsArticlePages = buildNewsArticlePages();
+const allPages = [...pages, ...newsArticlePages];
 
 function outputPath(path, locale) {
   const clean = localizedPath(path, locale).replace(/^\/|\/$/g, "");
@@ -1390,7 +1617,7 @@ function copyAsset(src, destName) {
 }
 
 function buildSitemap() {
-  const urls = pages.flatMap((page) => Object.keys(locales).map((locale) => {
+  const urls = allPages.flatMap((page) => Object.keys(locales).map((locale) => {
     const lastmod = page.lastmod ? page.lastmod.toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
     return `<url><loc>${pageUrl(page.path, locale)}</loc><lastmod>${lastmod}</lastmod></url>`;
   })).join("");
@@ -1419,7 +1646,7 @@ const jsHash = crypto.createHash('md5').update(jsContent).digest('hex').substrin
 const faviconBuffer = readFileSync(join(root, "src/assets/favicon.ico"));
 const faviconHash = crypto.createHash('md5').update(faviconBuffer).digest('hex').substring(0, 8);
 
-for (const page of pages) {
+for (const page of allPages) {
   for (const locale of Object.keys(locales)) writePage(page, locale, cssHash, jsHash, faviconHash);
 }
   
