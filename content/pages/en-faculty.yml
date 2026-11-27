@@ -1,6 +1,8 @@
 id: faculty
-path: /about/faculty
+path: /about/faculty/
+nav: about
 lang: en
+type: faculty
 title: Faculty Directory
 eyebrow: Somkidvittaya School
 summary: Executive board, teachers, and staff of Somkidvittaya School.

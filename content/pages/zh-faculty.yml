@@ -1,6 +1,8 @@
 id: faculty
-path: /about/faculty
+path: /about/faculty/
+nav: about
 lang: zh
+type: faculty
 title: 教职员工
 eyebrow: Somkidvittaya School
 summary: somkidvittaya学校的行政人员、教师和工作人员。

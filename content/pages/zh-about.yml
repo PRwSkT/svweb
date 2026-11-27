@@ -29,6 +29,32 @@
           "title": "稳健之路",
           "text": "伴随着第一声上课铃响起，Somkidvittaya 便肩负起了引导青年的“指南针”角色。早期的管理团队将纪律与美德视为如高山般稳固的基石，世代传承这一理念：这里不仅是传授知识的场所，更是真正“塑造具有价值与尊严之人”的殿堂。"
         }
+      ],
+      "gallery": [
+        {
+          "image": "founders-thongyu-sian.webp",
+          "layout": "feature",
+          "year": "1960",
+          "caption": "Thongyoo Suksiri 先生（somkidvittaya学校创始人兼经理）与 Sian Suksiri 夫人"
+        },
+        {
+          "image": "oldest-gate-1960s.webp",
+          "layout": "wide",
+          "year": "创校初期",
+          "caption": "早期校门与“Somkidvittaya 幼儿园”历史校牌"
+        },
+        {
+          "image": "building-503.webp",
+          "layout": "landscape",
+          "year": "1960",
+          "caption": "Thongyoo Suksiri 纪念楼（503号楼）— 创校首座半木半混凝土教学楼"
+        },
+        {
+          "image": "bw-parade-early.webp",
+          "layout": "landscape",
+          "year": "开拓年代",
+          "caption": "早年 somkidvittaya学校 学生鼓号仪仗队游行"
+        }
       ]
     },
     {
@@ -54,12 +80,38 @@
         {
           "year": "1995 - 2000",
           "title": "“智能基础设施”与美学空间的黄金时代",
-          "text": "建造了 Siritham 1 号楼（1995年）和 Siritham 2 号楼（1997年）——宽敞且现代化的钢筋混凝土建筑。<br><br>1998 - 2000年：全面开发生活技能提升区域，包括食堂、综合发展训练楼（Mahasanook 楼）、游泳池以及行政大楼。"
+          "text": "建造了 Siritham 1 号楼（1995年）和 Siritham 2 号楼（1997年）——宽敞且现代化的钢筋混凝土建筑。\n\n1998 - 2000年：全面开发生活技能提升区域，包括食堂、综合发展训练楼（Mahasanook 楼）、游泳池以及行政大楼。"
         },
         {
           "year": "1999",
           "title": "优雅身份的起源",
           "text": "建造了泰国古典舞蹈与音乐活动楼，作为塑造泰国精神的中心。特别是启动并传承了高级古典表演艺术“孔剧（Khon）”，这已成为培养 Somkidvittaya 学生优雅、专注与优美纪律的重要途径，并延续至今。"
+        }
+      ],
+      "gallery": [
+        {
+          "image": "sommai-suksiri.webp",
+          "layout": "portrait",
+          "year": "1965–1994",
+          "caption": "Sommai Suksiri 先生 — 前执行董事会主席及前执照持有人"
+        },
+        {
+          "image": "dr-sasithorn-suksiri.webp",
+          "layout": "portrait",
+          "year": "1990–2000",
+          "caption": "Sasithorn Suksiri 博士 — 前校长"
+        },
+        {
+          "image": "sound-lab-1994.webp",
+          "layout": "landscape",
+          "year": "1994",
+          "caption": "外籍教师授课的英语语音实验室（Sound Lab）"
+        },
+        {
+          "image": "khon-heritage.webp",
+          "layout": "landscape",
+          "year": "1999",
+          "caption": "somkidvittaya学校 学生泰国传统孔剧（Khon）演出"
         }
       ]
     },

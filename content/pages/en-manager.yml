@@ -1,8 +1,14 @@
 lang: en
 id: manager
 path: /manager/
+nav: about
+image: manager.png
 type: director
 title: Message from the Manager
+eyebrow: Somkidvittaya Leadership
+summary: Message from Miss Atipa Sooksiri, School Manager, on building a safe and supportive learning ecosystem.
+seo:
+  en: ["Message from the Manager | Somkidvittaya School Rayong", "Message from Miss Atipa Sooksiri, School Manager, on safety, management systems, and holistic support."]
 sections:
   - text: >-
       At Somkidvittaya, we believe that the foundation of high-quality education begins with the readiness of a strong Learning Ecosystem. Our crucial role in holistic management is to intentionally design and integrate every component of the school so they work in harmony, driving our educational vision into reality.

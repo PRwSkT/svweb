@@ -1,5 +1,6 @@
 id: documents
-path: /parents/documents
+path: /parents/documents/
+nav: parents
 lang: en
 type: documents
 title: Document Hub

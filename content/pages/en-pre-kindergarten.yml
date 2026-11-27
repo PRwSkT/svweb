@@ -1,9 +1,9 @@
 lang: en
 id: pre-kindergarten
 path: /academics/pre-kindergarten/
-image: real-4.jpg
-title: Nursery (Pre-Kindergarten)
-eyebrow: Accepting Students from age 1.5 and up
+image: pre-k-program.jpg
+title: Pre-Prep School
+eyebrow: Accepting Students from 1.5 years and up
 summary: >-
   Gentle routines and safe spaces help young children adapt and build their bilingual (Thai-English) foundation naturally through play.
 sections:
@@ -19,4 +19,4 @@ sections:
 nav: academics
 
 seo:
-  en: ["Nursery (Pre-Kindergarten) | Somkidvittaya School Rayong", "Gentle routines and safe spaces help young children adapt and build their bilingual (Thai-English) foundation naturally through play."]
+  en: ["Pre-Prep School (1.5+ Years) | Somkidvittaya School Rayong", "Gentle routines and safe spaces help young children adapt and build their bilingual (Thai-English) foundation naturally through play."]

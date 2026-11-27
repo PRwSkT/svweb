@@ -1,8 +1,14 @@
 lang: zh
 id: manager
 path: /manager/
+nav: about
+image: manager.png
 type: director
 title: 学校经理致辞
+eyebrow: Somkidvittaya Leadership
+summary: somkidvittaya学校经理 Atipa Sooksiri 女士关于打造安全与全面支持学习生态系统的致辞。
+seo:
+  zh: ["学校经理致辞 | somkidvittaya学校", "somkidvittaya学校经理 Atipa Sooksiri 女士关于校园安全、管理系统与全面支持环境的致辞。"]
 sections:
   - text: >-
       在Somkidvittaya，我们坚信高质量教育的基础始于强大的学习生态系统。我们在整体管理中的重要职责是精心设计并整合学校的每一个组成部分，使它们和谐运作，从而将我们的教育愿景转化为现实。

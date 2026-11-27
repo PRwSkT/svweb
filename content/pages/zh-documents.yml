@@ -1,5 +1,6 @@
 id: documents
-path: /parents/documents
+path: /parents/documents/
+nav: parents
 lang: zh
 type: documents
 title: 文档下载中心

@@ -36,9 +36,10 @@ function sortAlbumPhotos(photos) {
 
 function pickLocale(item, fieldBase, locale) {
   if (!item) return '';
-  if (locale === 'th') return item[`${fieldBase}_th`] || item[`${fieldBase}_en`] || '';
-  if (locale === 'en') return item[`${fieldBase}_en`] || item[`${fieldBase}_th`] || '';
-  const zhVal = item[`${fieldBase}_zh`] || item[`${fieldBase}_en`] || item[`${fieldBase}_th`] || '';
+  const clean = (v) => (typeof v === 'string' ? v.trim() : v || '');
+  if (locale === 'th') return clean(item[`${fieldBase}_th`]) || clean(item[`${fieldBase}_en`]) || '';
+  if (locale === 'en') return clean(item[`${fieldBase}_en`]) || clean(item[`${fieldBase}_th`]) || '';
+  const zhVal = clean(item[`${fieldBase}_zh`]) || clean(item[`${fieldBase}_en`]) || clean(item[`${fieldBase}_th`]) || '';
   return String(zhVal).replace(/Somkidvittaya\s*学校/g, 'somkidvittaya学校');
 }
 
@@ -100,9 +101,9 @@ const locales = {
     formLevel: "ระดับชั้นที่สนใจ",
     formMessage: "ข้อความ",
     submit: "ส่งข้อมูล",
-    footer: "โรงเรียนสองภาษา เตรียมอนุบาล-ประถมศึกษา จ.ระยอง",
+    footer: "โรงเรียนสองภาษา Pre-Prep School - ประถมศึกษา จ.ระยอง",
     langTitle: "ภาษา",
-    address: "80/5 ถ.หลังวัดป่า ต.ท่าประดู่ อ.เมืองระยอง จ.ระยอง 21000 ประเทศไทย"
+    address: "80/5 ถ.หลังวัดป่าประดู่ ต.ท่าประดู่ อ.เมืองระยอง จ.ระยอง 21000 ประเทศไทย"
   },
   en: {
     label: "English",
@@ -120,9 +121,9 @@ const locales = {
     formLevel: "Grade Level of Interest",
     formMessage: "Message",
     submit: "Submit",
-    footer: "Bilingual school for Pre-Kindergarten to Primary in Rayong",
+    footer: "Bilingual school for Pre-Prep School to Primary in Rayong",
     langTitle: "Language",
-    address: "80/5 Lang Wat Pa Rd, Tha Pradu, Mueang Rayong, Rayong 21000, Thailand"
+    address: "80/5 Lang Wat Pa Pradu Rd, Tha Pradu, Mueang Rayong, Rayong 21000, Thailand"
   },
   zh: {
     label: "中文",
@@ -142,7 +143,7 @@ const locales = {
     submit: "提交",
     footer: "位于罗勇府的双语学校，涵盖幼儿预备班至小学",
     langTitle: "语言",
-    address: "泰国罗勇市 Tha Pradu 区 Lang Wat Pa 路 80/5 号，邮政编码：21000"
+    address: "泰国罗勇市 Tha Pradu 区 Lang Wat Pa Pradu 路 80/5 号，邮政编码：21000"
   }
 };
 
@@ -164,6 +165,8 @@ const navItems = [
 
 
 const pageMap = new Map();
+const imageHashMap = new Map();
+const videoHashMap = new Map();
 for (const file of readdirSync(join(root, 'content/pages'))) {
   if (!file.endsWith('.yml')) continue;
   const data = yaml.load(readFileSync(join(root, 'content/pages', file), 'utf8'));
@@ -172,7 +175,7 @@ for (const file of readdirSync(join(root, 'content/pages'))) {
     pageMap.set(data.id, {
       id: data.id,
       path: data.path,
-      image: data.image,
+      image: {},
       nav: data.nav || null,
       type: data.type || null,
       title: {},
@@ -186,6 +189,7 @@ for (const file of readdirSync(join(root, 'content/pages'))) {
   const p = pageMap.get(data.id);
   const l = data.lang || 'th';
   
+  if (data.image) p.image[l] = data.image;
   if (data.title) p.title[l] = data.title;
   if (data.eyebrow) p.eyebrow[l] = data.eyebrow;
   if (data.summary) p.summary[l] = data.summary;
@@ -209,11 +213,17 @@ for (const file of readdirSync(join(root, 'content/pages'))) {
   }
 }
 
+function pageImage(page, locale) {
+  if (!page || !page.image) return "";
+  if (typeof page.image === "string") return page.image;
+  return page.image[locale] || page.image.th || page.image.en || Object.values(page.image)[0] || "";
+}
+
 const pages = Array.from(pageMap.values());
 
 const seoFallback = {
-  th: ["โรงเรียนสมคิดวิทยา | Somkidvittaya School", "โรงเรียนสมคิดวิทยา โรงเรียนสองภาษา จ.ระยอง สำหรับเตรียมอนุบาล ปฐมวัย และประถมศึกษา"],
-  en: ["Somkidvittaya School", "Somkidvittaya School is a bilingual school in Rayong for Pre-Kindergarten, Kindergarten, and Primary."],
+  th: ["โรงเรียนสมคิดวิทยา | Somkidvittaya School", "โรงเรียนสมคิดวิทยา โรงเรียนสองภาษา จ.ระยอง สำหรับ Pre-Prep School, Prep School และประถมศึกษา"],
+  en: ["Somkidvittaya School", "Somkidvittaya School is a bilingual school in Rayong for Pre-Prep School, Prep School, and Primary."],
   zh: ["somkidvittaya学校", "somkidvittaya学校是罗勇府双语学校，提供幼儿预备班、幼儿园和小学课程。"]
 };
 
@@ -234,8 +244,47 @@ function pageUrl(path, locale) {
 
 function assetPath(value, fallback = "real-1.jpg") {
   const image = String(value || fallback);
-  if (image.startsWith("http://") || image.startsWith("https://") || image.startsWith("/")) return validateUrl(image);
+  if (image.startsWith("http://") || image.startsWith("https://")) return validateUrl(image);
+  const normalized = image.startsWith("/assets/images/")
+    ? image.slice("/assets/images/".length).split("?")[0]
+    : image.startsWith("/")
+      ? null
+      : image.replace(/^\/+/, "").split("?")[0];
+  if (normalized && imageHashMap.has(normalized)) {
+    return validateUrl(`/assets/images/${normalized}?v=${imageHashMap.get(normalized)}`);
+  }
+  if (image.startsWith("/")) return validateUrl(image);
   return validateUrl(`/assets/images/${image}`);
+}
+
+function videoAssetPath(filename) {
+  const clean = String(filename || "").replace(/^\/+/, "").split("?")[0];
+  if (videoHashMap.has(clean)) {
+    return validateUrl(`/assets/videos/${clean}?v=${videoHashMap.get(clean)}`);
+  }
+  return validateUrl(`/assets/videos/${clean}`);
+}
+
+const imageFocalPoints = {
+  "real-1.jpg": { desktop: "50% 32%", mobile: "18% 35%" },
+  "real-2.jpg": { desktop: "48% 28%", mobile: "48% 28%" },
+  "real-3.jpg": { desktop: "52% 38%", mobile: "58% 36%" },
+  "real-4.jpg": { desktop: "42% 28%", mobile: "34% 26%" },
+  "real-5.jpg": { desktop: "50% 28%", mobile: "50% 28%" },
+  "real-6.jpg": { desktop: "46% 52%", mobile: "46% 52%" },
+  "pre-k-program.jpg": { desktop: "55% 24%", mobile: "55% 24%" },
+  "primary-program.jpg": { desktop: "48% 24%", mobile: "48% 24%" },
+  "trilingual-program.jpg": { desktop: "50% 38%", mobile: "50% 38%" },
+  "director.png": { desktop: "50% 18%", mobile: "50% 18%" },
+  "manager.png": { desktop: "50% 18%", mobile: "50% 18%" }
+};
+
+function focalStyle(value, fallback = "real-1.jpg") {
+  const raw = String(value || fallback).split("?")[0];
+  const base = raw.split("/").pop();
+  const fp = imageFocalPoints[base];
+  if (!fp) return "";
+  return ` style="--fp-desktop: ${fp.desktop}; --fp-mobile: ${fp.mobile};"`;
 }
 
 function absoluteAssetUrl(value, fallback = "real-1.jpg") {
@@ -339,8 +388,11 @@ function header(page, locale) {
               <h4>${locale === 'th' ? 'เกี่ยวกับโรงเรียน' : locale === 'zh' ? '关于学校' : 'About the School'}</h4>
               <ul>
                 <li><a href="${localizedPath('/about/', locale)}">${locale === 'th' ? 'ประวัติโรงเรียน' : locale === 'zh' ? '学校历史' : 'Our History'}</a></li>
-                
+                <li><a href="${localizedPath('/about/vision/', locale)}">${locale === 'th' ? 'วิสัยทัศน์และพันธกิจ' : locale === 'zh' ? '愿景与使命' : 'Vision & Mission'}</a></li>
+                <li><a href="${localizedPath('/about/facilities/', locale)}">${locale === 'th' ? 'สิ่งอำนวยความสะดวก' : locale === 'zh' ? '校园设施' : 'Facilities'}</a></li>
                 <li><a href="${localizedPath('/about/faculty/', locale)}">${locale === 'th' ? 'ทำเนียบบุคลากร' : locale === 'zh' ? '教职员工' : 'Faculty Directory'}</a></li>
+                <li><a href="${localizedPath('/director/', locale)}">${locale === 'th' ? 'สารจากผู้อำนวยการ' : locale === 'zh' ? '校长致辞' : 'Director\'s Message'}</a></li>
+                <li><a href="${localizedPath('/manager/', locale)}">${locale === 'th' ? 'สารจากผู้จัดการ' : locale === 'zh' ? '经理致辞' : 'Manager\'s Message'}</a></li>
               </ul>
             </div>
           </div>
@@ -356,9 +408,11 @@ function header(page, locale) {
               <h4>${locale === 'th' ? 'หลักสูตรทั้งหมด' : locale === 'zh' ? '所有课程' : 'All Programs'}</h4>
               <ul>
                 <li><a href="${localizedPath('/academics/', locale)}">${locale === 'th' ? 'ข้อมูลหลักสูตรทั้งหมด' : locale === 'zh' ? '所有课程信息' : 'All Programs'}</a></li>
-                <li><a href="${localizedPath('/academics/', locale)}#pre-k">${locale === 'th' ? 'เตรียมอนุบาล' : locale === 'zh' ? '学前班' : 'Pre-Kindergarten'}</a></li>
-                <li><a href="${localizedPath('/academics/', locale)}#kindergarten">${locale === 'th' ? 'อนุบาล' : locale === 'zh' ? '幼儿园' : 'Kindergarten'}</a></li>
-                <li><a href="${localizedPath('/academics/', locale)}#primary">${locale === 'th' ? 'ประถมศึกษา' : locale === 'zh' ? '小学' : 'Primary'}</a></li>
+                <li><a href="${localizedPath('/academics/pre-kindergarten/', locale)}">${locale === 'th' ? 'Pre-Prep School (เตรียมอนุบาล 1.5 ปี+)' : locale === 'zh' ? 'Pre-Prep School (幼儿预备班 1.5岁+)' : 'Pre-Prep School (1.5+ yrs)'}</a></li>
+                <li><a href="${localizedPath('/academics/kindergarten/', locale)}">${locale === 'th' ? 'Prep School (ปฐมวัย)' : locale === 'zh' ? 'Prep School (幼儿园)' : 'Prep School'}</a></li>
+                <li><a href="${localizedPath('/academics/primary/', locale)}">${locale === 'th' ? 'ประถมศึกษา' : locale === 'zh' ? '小学' : 'Primary'}</a></li>
+                <li><a href="${localizedPath('/academics/trilingual/', locale)}">${locale === 'th' ? 'หลักสูตร 3 ภาษา (เร็วๆ นี้)' : locale === 'zh' ? '三语课程（即将推出）' : 'Trilingual (Coming Soon)'}</a></li>
+                <li><a href="${localizedPath('/academics/approach/', locale)}">${locale === 'th' ? 'แนวทางการจัดการเรียนรู้' : locale === 'zh' ? '教学理念' : 'Learning Approach'}</a></li>
               </ul>
             </div>
           </div>
@@ -373,8 +427,10 @@ function header(page, locale) {
               <h4>${locale === 'th' ? 'การรับสมัคร' : locale === 'zh' ? '招生' : 'Admissions'}</h4>
               <ul>
                 <li><a href="${localizedPath('/admissions/', locale)}">${locale === 'th' ? 'ข้อมูลการรับสมัคร' : locale === 'zh' ? '招生信息' : 'Admissions Info'}</a></li>
-                <li><a href="${localizedPath('/admissions/apply/', locale)}">${locale === 'th' ? 'กรอกใบสมัคร' : locale === 'zh' ? '立即申请' : 'Apply Now'}</a></li>
+                <li><a href="${localizedPath('/admissions/process/', locale)}">${locale === 'th' ? 'ขั้นตอนการสมัคร' : locale === 'zh' ? '申请流程' : 'Admissions Process'}</a></li>
                 <li><a href="${localizedPath('/admissions/fees/', locale)}">${locale === 'th' ? 'ค่าธรรมเนียม' : locale === 'zh' ? '学费' : 'Fees'}</a></li>
+                <li><a href="${localizedPath('/admissions/faq/', locale)}">${locale === 'th' ? 'คำถามที่พบบ่อย' : locale === 'zh' ? '常见问题' : 'FAQ'}</a></li>
+                <li><a href="${localizedPath('/admissions/apply/', locale)}">${locale === 'th' ? 'กรอกใบสมัคร' : locale === 'zh' ? '立即申请' : 'Apply Now'}</a></li>
               </ul>
             </div>
           </div>
@@ -462,35 +518,49 @@ function hero(page, locale) {
       : ["双语课程", "主动学习", "项目式学习", "AI 应用"];
 
   const isHome = page.id === "home";
-  const slides = ["/assets/images/real-1.jpg","/assets/images/real-2.jpg","/assets/images/real-3.jpg","/assets/images/real-4.jpg","/assets/images/real-5.jpg","/assets/images/real-6.jpg"];
-  const pageImage = assetPath(page.image, "real-1.jpg");
+  const heroVideoUrls = {
+    desktop: videoAssetPath("hero-desktop.mp4"),
+    laptop: videoAssetPath("hero-laptop.mp4"),
+    tablet: videoAssetPath("hero-tablet.mp4"),
+    mobile: videoAssetPath("hero-mobile.mp4")
+  };
+  const slides = [
+    heroVideoUrls.desktop,
+    assetPath("real-1.jpg"),
+    assetPath("real-2.jpg"),
+    assetPath("real-3.jpg"),
+    assetPath("real-4.jpg"),
+    assetPath("real-5.jpg"),
+    assetPath("real-6.jpg")
+  ];
+  const heroImage = assetPath(pageImage(page, locale), "real-1.jpg");
   
   const slidesHtml = isHome 
     ? slides.map((src, i) => {
-        const cls = `hero-bg ${i === 0 ? 'active' : ''}`;
-        const loading = i === 0 ? 'fetchpriority="high"' : 'loading="lazy" fetchpriority="low"';
-        return src.endsWith(".mp4")
-          ? `<video src="${src}" class="${cls}" muted playsinline ${i === 0 ? 'autoplay' : ''}></video>`
-          : `<img src="${src}" class="${cls}" alt="" aria-hidden="true" width="1920" height="1080" ${loading}>`;
+        const cls = `hero-bg ${i === 0 ? 'hero-bg-video active' : ''}`;
+        const loading = i === 1 ? 'fetchpriority="high"' : 'loading="lazy" fetchpriority="low"';
+        return i === 0
+          ? `<video class="${cls}" muted playsinline autoplay preload="metadata" poster="${assetPath("real-1.jpg")}" aria-hidden="true" data-src-desktop="${heroVideoUrls.desktop}" data-src-laptop="${heroVideoUrls.laptop}" data-src-tablet="${heroVideoUrls.tablet}" data-src-mobile="${heroVideoUrls.mobile}"></video>`
+          : `<img src="${src}" class="${cls}"${focalStyle(src)} alt="" aria-hidden="true" width="1920" height="1080" ${loading}>`;
       }).join("")
-    : `<img src="${pageImage}" class="hero-bg active" alt="" aria-hidden="true" width="1920" height="1080" fetchpriority="high">`;
+    : `<img src="${heroImage}" class="hero-bg active"${focalStyle(heroImage)} alt="" aria-hidden="true" width="1920" height="1080" fetchpriority="high">`;
 
   return `<section class="hero ${isHome ? "home" : ""}" ${isHome ? `data-slides='${JSON.stringify(slides)}'` : ""}>
     ${slidesHtml}
     <div class="hero-content">
-      <div class="hero-copy" data-animate="reveal-stagger">
+      <div class="hero-copy">
         <p class="eyebrow">${escapeHtml(t(page, "eyebrow", locale))}</p>
         <h1>${escapeHtml(t(page, "title", locale))}</h1>
         <p class="lead">${escapeHtml(t(page, "summary", locale))}</p>
         ${page.type !== 'success' ? `<div class="hero-actions">${button(l.ctaTour, localizedPath("/contact/", locale), "primary")}${button(l.ctaApply, localizedPath("/admissions/apply/", locale), "secondary")}${button(l.ctaGuide, localizedPath("/academics/", locale), "ghost inverse")}</div>` : ""}
         ${isHome ? `<div class="slider-controls">
-          <span class="slider-indicator">01 / 06</span>
+          <span class="slider-indicator">01 / 0${slides.length}</span>
           <button class="slider-arrow prev" type="button" aria-label="${locale === "th" ? "ภาพก่อนหน้า" : locale === "en" ? "Previous slide" : "上一张"}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
           <button class="slider-pause" type="button" aria-label="${locale === "th" ? "หยุดสไลด์ชั่วคราว" : locale === "en" ? "Pause slideshow" : "暂停轮播"}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg></button>
           <button class="slider-arrow next" type="button" aria-label="${locale === "th" ? "ภาพถัดไป" : locale === "en" ? "Next slide" : "下一张"}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
         </div>` : ""}
       </div>
-      ${page.type !== 'success' ? `<aside class="hero-index" aria-label="Program highlights" data-animate="fade-up">
+      ${page.type !== 'success' ? `<aside class="hero-index" aria-label="Program highlights">
         ${feature.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}
       </aside>` : ""}
     </div>
@@ -498,7 +568,7 @@ function hero(page, locale) {
 }
 
 function stats(locale) {
-  return `<section class="stats" aria-label="School highlights" data-animate="fade-up">${globals.stats.map(([n, th, en, zh]) => {
+  return `<section class="stats" aria-label="School highlights">${globals.stats.map(([n, th, en, zh]) => {
     let numStr = typeof n === "object" ? (locale === "th" ? n.th : locale === "en" ? n.en : n.zh) : n;
     const numMatch = String(numStr).match(/^(\d+)(.*)$/);
     const num = numMatch ? numMatch[1] : numStr;
@@ -515,7 +585,7 @@ function quickLinks(locale) {
     `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
     `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>`
   ];
-  return `<div class="floating-quick-links" data-animate="fade-up">
+  return `<div class="floating-quick-links">
     ${globals.quickLinks[locale].map(([title, body, href], i) => `<a class="quick-link-box" href="${localizedPath(href, locale)}">
       ${icons[i]}
       <strong>${escapeHtml(title)}</strong>
@@ -527,6 +597,41 @@ function quickLinks(locale) {
       <span>${locale === "th" ? "สอบถามข้อมูลเพิ่มเติม" : locale === "en" ? "Get in touch with us" : "获取更多信息"}</span>
     </a>
   </div>`;
+}
+
+function renderFormattedBody(rawText, extraStyle = '') {
+  const text = String(rawText || '');
+  if (!text.includes('\n')) {
+    return `<p${extraStyle}>${escapeHtml(text)}</p>`;
+  }
+  const blocks = text.split(/\n\n+/);
+  return blocks.map((block) => {
+    const lines = block.split('\n');
+    if (lines.every((l) => l.trim().startsWith('- '))) {
+      return `<ul class="privacy-list">${lines.map((l) => `<li>${escapeHtml(l.trim().slice(2))}</li>`).join('')}</ul>`;
+    }
+    if (lines.some((l) => l.trim().startsWith('- '))) {
+      const out = [];
+      let listBuf = [];
+      const flush = () => {
+        if (listBuf.length > 0) {
+          out.push(`<ul class="privacy-list">${listBuf.map((li) => `<li>${escapeHtml(li)}</li>`).join('')}</ul>`);
+          listBuf = [];
+        }
+      };
+      for (const l of lines) {
+        if (l.trim().startsWith('- ')) {
+          listBuf.push(l.trim().slice(2));
+        } else {
+          flush();
+          if (l.trim()) out.push(`<p${extraStyle}>${escapeHtml(l)}</p>`);
+        }
+      }
+      flush();
+      return out.join('');
+    }
+    return `<p${extraStyle}>${lines.map((l) => escapeHtml(l)).join('<br>')}</p>`;
+  }).join('');
 }
 
 function textSections(page, locale) {
@@ -613,7 +718,7 @@ function textSections(page, locale) {
                 ${sec.icon ? `<div class="icon-wrapper"><i data-feather="${sec.icon}"></i></div>` : ""}
                 <h3 style="margin: 0; color: var(--sv-deep);">${escapeHtml(sec.title || sec[0])}</h3>
               </div>
-              <p style="margin-top: 12px; color: var(--muted); line-height: 1.7; flex-grow: 1;">${escapeHtml(sec.body || sec[1])}</p>
+              ${renderFormattedBody(sec.body || sec[1], ' style="margin-top: 12px; color: var(--muted); line-height: 1.7; flex-grow: 1;"')}
             </div>
           `).join("")}
         </div>
@@ -628,7 +733,7 @@ function textSections(page, locale) {
               ${sec.icon ? `<div class="icon-wrapper"><i data-feather="${sec.icon}"></i></div>` : ""}
               <h3 style="margin: 0; color: var(--sv-deep);">${escapeHtml(sec.title || sec[0])}</h3>
             </div>
-            <p style="margin-top: 12px; color: var(--muted); line-height: 1.7;">${escapeHtml(sec.body || sec[1])}</p>
+            ${renderFormattedBody(sec.body || sec[1], ' style="margin-top: 12px; color: var(--muted); line-height: 1.7;"')}
           </div>
         `).join("")}
       </div>
@@ -646,7 +751,7 @@ function textSections(page, locale) {
 
 function programCards(locale) {
   return `<section class="section" data-animate="fade-up"><div class="section-heading"><p class="eyebrow">Academics</p><h2>${locale === "th" ? "เลือกดูหลักสูตรตามช่วงวัย" : locale === "en" ? "Explore by Program" : "按学段了解课程"}</h2></div><div class="card-grid programs-grid reveal-stagger" data-animate="reveal-stagger">${globals.programCards[locale].map(([title, body, href, image]) => `<a class="program-card" href="${localizedPath(href, locale)}">
-  <div class="program-card-img"><img src="${assetPath(image)}" alt="${escapeHtml(title)}" loading="lazy" width="600" height="400"></div>
+  <div class="program-card-img"><img src="${assetPath(image)}"${focalStyle(image)} alt="${escapeHtml(title)}" loading="lazy" width="600" height="400"></div>
   <div class="program-card-content">
     <h3>${escapeHtml(title)}</h3>
     <p>${escapeHtml(body)}</p>
@@ -724,7 +829,7 @@ function news(locale) {
         collageHtml = `<div class="news-collage" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px;">
            ${photos.map(p => `<img src="${escapeHtml(p.image_url || p.photo_url)}" alt="${escapeHtml(pickLocale(p, 'caption', locale) || 'Album photo')}" loading="lazy" width="400" height="300" style="width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:8px;">`).join('')}
         </div>
-        <div style="margin-top: 10px; font-size: 0.85rem; color: var(--sv-gold);"><i class="fas fa-images"></i> ${viewAlbumLabel}</div>`;
+        <div style="margin-top: 10px; font-size: 0.85rem; color: var(--sv-gold);"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> ${viewAlbumLabel}</div>`;
      }
   }
 
@@ -738,7 +843,7 @@ function news(locale) {
       <h2>${locale === "th" ? "ข่าวสารและกิจกรรม" : locale === "en" ? "Latest Announcements" : "最新动态"}</h2>
     </div>
     <div class="news-board">
-      <div class="news-featured" data-news-id="${escapeHtml(featured.id || '')}" data-news-slug="${escapeHtml(featured.slug || '')}" role="button" tabindex="0" style="position: relative; display: block; height: 380px;">
+      <div class="news-featured" data-news-id="${escapeHtml(featured.id || '')}" data-news-slug="${escapeHtml(featured.slug || '')}" role="button" tabindex="0" style="position: relative; display: block; min-height: 380px;">
         <img src="${escapeHtml(featured.cover_image_url || assetPath('', 'real-4.jpg'))}" alt="${escapeHtml(featuredTitle)}" width="800" height="500" loading="lazy" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; margin: 0;">
         <div class="news-featured-content" style="position: absolute; bottom: 0; left: 0; width: 100%; z-index: 2; padding: 60px 30px 30px; background: linear-gradient(to top, rgba(9, 27, 48, 0.95) 0%, rgba(9, 27, 48, 0.6) 60%, transparent 100%); display: flex; flex-direction: column; justify-content: flex-end;">
           <span style="font-size: 0.8rem; font-weight: 700; color: var(--sv-gold); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">${escapeHtml(featuredDate)}</span>
@@ -801,11 +906,13 @@ function parents(page, locale) {
   
   const calendarTitle = locale === "th" 
     ? now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })
-    : now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    : locale === "zh"
+      ? now.toLocaleDateString('zh-CN', { month: 'long', year: 'numeric' })
+      : now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   
   const eventsHtml = currentMonthEvents.length > 0 
-    ? currentMonthEvents.map(e => `<span>${escapeHtml(locale === "th" ? e.title_th : (e.title_en || e.title_th))}</span>`).join("")
-    : (locale === "th" ? "<span>ไม่มีกิจกรรมในเดือนนี้</span>" : "<span>No events this month</span>");
+    ? currentMonthEvents.map(e => `<span>${escapeHtml(pickLocale(e, 'title', locale))}</span>`).join("")
+    : (locale === "th" ? "<span>ไม่มีกิจกรรมในเดือนนี้</span>" : locale === "zh" ? "<span>本月暂无活动</span>" : "<span>No events this month</span>");
 
   return `<section class="section split">
     <div><p class="eyebrow">SV Portal</p><h2>${locale === "th" ? "ทุกข้อมูลสำคัญในที่เดียว" : locale === "en" ? "Everything Important in One Place" : "重要信息集中一处"}</h2><p>${locale === "th" ? "ใช้สำหรับประกาศ เอกสาร ปฏิทินกิจกรรม และทางเข้า SV Portal ระบบภายในของโรงเรียน" : locale === "en" ? "Notices, downloads, activity calendar, and a direct link to the school SV Portal." : "用于公告、下载、活动日历以及进入学校 SV Portal。"}</p>${button(locales[locale].portal, portalUrl, "primary")}</div>
@@ -833,8 +940,9 @@ function formSection(locale, name = "contact") {
     <div><label for="${name}-name">${l.formName}</label><input id="${name}-name" name="name" required autocomplete="name"></div>
     <div><label for="${name}-phone">${l.formPhone}</label><input id="${name}-phone" name="phone" required autocomplete="tel"></div>
     <div><label for="${name}-email">${l.formEmail}</label><input id="${name}-email" name="email" type="email" autocomplete="email"></div>
-    <div><label for="${name}-level">${l.formLevel}</label><select id="${name}-level" name="level">${locale === 'th' ? '<option>เตรียมอนุบาล</option><option>อนุบาล</option><option>ประถมศึกษา</option>' : locale === 'zh' ? '<option>学前班</option><option>幼儿园</option><option>小学</option>' : '<option>Pre-Kindergarten</option><option>Kindergarten</option><option>Primary</option>'}</select></div>
+    <div><label for="${name}-level">${l.formLevel}</label><select id="${name}-level" name="level">${locale === 'th' ? '<option>Pre-Prep School (เตรียมอนุบาล 1.5 ปี+)</option><option>Prep School (ปฐมวัย)</option><option>ประถมศึกษา</option>' : locale === 'zh' ? '<option>Pre-Prep School (幼儿预备班 1.5岁+)</option><option>Prep School (幼儿园)</option><option>小学</option>' : '<option>Pre-Prep School (1.5+ years)</option><option>Prep School</option><option>Primary</option>'}</select></div>
     <div class="full"><label for="${name}-message">${l.formMessage}</label><textarea id="${name}-message" name="message" rows="4"></textarea></div>
+    <div class="form-pdpa"><label class="form-pdpa-label" for="${name}-pdpa"><input type="checkbox" id="${name}-pdpa" name="pdpa_consent" required><span>${locale === "th" ? `ข้าพเจ้ายินยอมให้โรงเรียนสมคิดวิทยาเก็บรวบรวมและใช้ข้อมูลส่วนบุคคลตาม <a href="${localizedPath('/privacy/', locale)}" target="_blank" rel="noopener noreferrer">ประกาศความเป็นส่วนตัว (PDPA)</a>` : locale === "zh" ? `我同意 somkidvittaya学校 根据 <a href="${localizedPath('/privacy/', locale)}" target="_blank" rel="noopener noreferrer">隐私声明（PDPA）</a> 收集和使用我的个人数据` : `I consent to Somkidvittaya School collecting and processing my personal data in accordance with the <a href="${localizedPath('/privacy/', locale)}" target="_blank" rel="noopener noreferrer">Privacy Notice (PDPA)</a>`}</span></label></div>
     <div data-netlify-recaptcha="true"></div>
     <button class="button primary" type="submit">${l.submit}</button>
   </form></section>`;
@@ -947,7 +1055,7 @@ function homeVideoSection(locale) {
   const desc = locale === "th" ? "รับชมวิดีโอแนะนำโรงเรียน เพื่อทำความรู้จักกับแนวทางการจัดการเรียนการสอน สภาพแวดล้อม และความตั้งใจของเราในการสร้างพื้นที่แห่งการเรียนรู้สำหรับเด็ก ๆ" : locale === "en" ? "Watch our school introduction video to learn more about our teaching approach, environment, and our dedication to creating a wonderful learning space for children." : "观看我们的学校介绍视频，了解我们的教学方法、环境以及我们致力于为孩子们创造美好学习空间的决心。";
 
   return `<section class="section video-section" style="padding-top: 2rem; padding-bottom: 4rem;">
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 4rem; align-items: center; max-width: 1200px; margin: 0 auto; padding: 0 5vw;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 4rem; align-items: center; max-width: 1200px; margin: 0 auto; padding: 0 5vw;">
     <div data-animate="fade-up">
       <p class="eyebrow">${subtitle}</p>
       <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">${title}</h2>
@@ -1119,6 +1227,21 @@ function aboutSections(page, locale) {
               </div>
             `).join("")}
           </div>
+          ${Array.isArray(sec.gallery) && sec.gallery.length > 0 ? `
+            <div class="heritage-gallery">
+              ${sec.gallery.map(photo => `
+                <figure class="heritage-card heritage-card--${escapeHtml(photo.layout || "landscape")}" data-animate="fade-up">
+                  <div class="heritage-card-media">
+                    <img src="${assetPath(`heritage/${photo.image}`)}" alt="${escapeHtml(photo.caption || "")}" loading="lazy" width="800" height="600">
+                  </div>
+                  <figcaption class="heritage-card-caption">
+                    ${photo.year ? `<span class="heritage-card-year">${escapeHtml(photo.year)}</span>` : ""}
+                    <span>${escapeHtml(photo.caption || "")}</span>
+                  </figcaption>
+                </figure>
+              `).join("")}
+            </div>
+          ` : ""}
         </div>
       `).join("")}
     </div>
@@ -1143,19 +1266,28 @@ function facultyDirectory(locale) {
   const execs = personnel.filter(p => p.category === 'executive');
   const teachers = personnel.filter(p => p.category === 'teacher');
   const staff = personnel.filter(p => p.category === 'staff');
-  
+
+  const tExecs = locale === 'th' ? 'คณะผู้บริหาร' : (locale === 'en' ? 'Executive Board' : '执行委员会');
+  const tTeachers = locale === 'th' ? 'คณะครู' : (locale === 'en' ? 'Teachers' : '教师');
+  const tStaff = locale === 'th' ? 'บุคลากร' : (locale === 'en' ? 'Staff' : '工作人员');
+  const viewProfileLabel = locale === 'th' ? 'ดูข้อมูลเพิ่มเติม' : (locale === 'en' ? 'View Profile' : '查看简介');
+
   const renderCard = (p) => {
-    const name = locale === 'th' ? p.name_th : (p.name_en || p.name_th);
-    const position = locale === 'th' ? p.position_th : (p.position_en || p.position_th);
-    const bio = locale === 'th' ? p.bio_th : (p.bio_en || p.bio_th);
-    const image = p.image_url || '/assets/images/placeholder.jpg';
+    const name = pickLocale(p, 'name', locale);
+    const position = pickLocale(p, 'position', locale);
+    const bio = pickLocale(p, 'bio', locale);
+    const localRel = `faculty/${p.id}.webp`;
+    const image = imageHashMap.has(localRel)
+      ? assetPath(localRel)
+      : (p.image_url || assetPath('', 'real-4.jpg'));
     
-    return `<div class="faculty-card">
+    return `<div class="faculty-card" role="button" tabindex="0" data-faculty-id="${escapeHtml(p.id)}" aria-label="${escapeHtml(name)} — ${escapeHtml(viewProfileLabel)}">
       <div class="faculty-image"><img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy" width="400" height="500" /><div class="faculty-gradient-fade"></div></div>
       <div class="faculty-info">
         <h3>${escapeHtml(name)}</h3>
         <p class="position">${escapeHtml(position)}</p>
         ${bio ? `<p class="bio">${escapeHtml(bio)}</p>` : ''}
+        <span class="faculty-card-cta">${escapeHtml(viewProfileLabel)} <span aria-hidden="true">→</span></span>
       </div>
     </div>`;
   };
@@ -1170,10 +1302,6 @@ function facultyDirectory(locale) {
     </div>`;
   };
 
-  const tExecs = locale === 'th' ? 'คณะผู้บริหาร' : (locale === 'en' ? 'Executive Board' : '执行委员会');
-  const tTeachers = locale === 'th' ? 'คณะครู' : (locale === 'en' ? 'Teachers' : '教师');
-  const tStaff = locale === 'th' ? 'บุคลากร' : (locale === 'en' ? 'Staff' : '工作人员');
-
   return `<section class="section faculty-directory">
     <div class="container">
       ${renderSection(tExecs, execs)}
@@ -1183,17 +1311,53 @@ function facultyDirectory(locale) {
   </section>`;
 }
 
+function getPublicFacultyProfiles(locale) {
+  const categoryLabels = {
+    executive: locale === 'th' ? 'คณะผู้บริหาร' : (locale === 'en' ? 'Executive Board' : '执行委员会'),
+    teacher: locale === 'th' ? 'คณะครู' : (locale === 'en' ? 'Teachers' : '教师'),
+    staff: locale === 'th' ? 'บุคลากร' : (locale === 'en' ? 'Staff' : '工作人员')
+  };
+  return (dynamicData.personnel || []).map((p) => {
+    const name = pickLocale(p, 'name', locale);
+    const altNameRaw = locale === 'th' ? (p.name_en || '') : (p.name_th || '');
+    const altName = altNameRaw.trim() && altNameRaw.trim().toLowerCase() !== name.trim().toLowerCase() ? altNameRaw.trim() : '';
+    const position = pickLocale(p, 'position', locale);
+    const localRel = `faculty/${p.id}.webp`;
+    const image = imageHashMap.has(localRel)
+      ? assetPath(localRel)
+      : (p.image_url || assetPath('', 'real-4.jpg'));
+    const cardBio = pickLocale(p, 'bio', locale);
+    const bio = (cardBio || p.card_bio || '').trim();
+    const emailRaw = String(p.email || '').trim().toLowerCase();
+    const schoolEmail = emailRaw.endsWith('@somkidvittaya.ac.th') ? emailRaw : '';
+    return {
+      id: String(p.id),
+      name,
+      name_alt: altName,
+      position,
+      card_bio: cardBio,
+      category: categoryLabels[p.category] || '',
+      image,
+      bio,
+      education: String(p.education_history || '').trim(),
+      experience: String(p.experience_history || '').trim(),
+      office_room: String(p.office_room || '').trim(),
+      email: schoolEmail
+    };
+  });
+}
+
 
 function documentHub(locale) {
   const docs = dynamicData.documents || [];
   
   if (docs.length === 0) {
-    return `<section class="section document-hub"><div class="container text-center"><p>${locale === 'th' ? 'ยังไม่มีเอกสารในขณะนี้' : 'No documents available.'}</p></div></section>`;
+    return `<section class="section document-hub"><div class="container text-center"><p>${locale === 'th' ? 'ยังไม่มีเอกสารในขณะนี้' : locale === 'zh' ? '暂无文档。' : 'No documents available.'}</p></div></section>`;
   }
 
   const renderDoc = (doc) => {
-    const title = locale === 'th' ? doc.title_th : (doc.title_en || doc.title_th);
-    const date = new Date(doc.created_at).toLocaleDateString(locale === 'th' ? 'th-TH' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    const title = pickLocale(doc, 'title', locale);
+    const date = formatDate(doc.created_at, locale, { year: 'numeric', month: 'short', day: 'numeric' });
     const size = doc.file_size_bytes ? (doc.file_size_bytes / 1024 / 1024).toFixed(2) + ' MB' : '';
     
     return `<a href="${escapeHtml(doc.file_url)}" target="_blank" rel="noopener noreferrer" class="document-card">
@@ -1227,7 +1391,7 @@ function photoGallery(locale) {
     const title = pickLocale(album, 'title', locale);
     const date = formatDate(album.event_date || album.created_at, locale, { year: 'numeric', month: 'long', day: 'numeric' });
     const sortedPhotos = sortAlbumPhotos(album.album_photos);
-    const cover = album.cover_image_url || sortedPhotos[0]?.image_url || sortedPhotos[0]?.photo_url || '/assets/images/placeholder.jpg';
+    const cover = album.cover_image_url || sortedPhotos[0]?.image_url || sortedPhotos[0]?.photo_url || '/assets/images/real-4.jpg';
     const count = sortedPhotos.length;
     const countLabel = locale === 'th' ? 'รูปภาพ' : locale === 'zh' ? '张照片' : 'Photos';
 
@@ -1275,7 +1439,7 @@ function newsArticleSection(page, locale) {
 
   const galleryHtml = photos.length > 0
     ? `<div class="news-modal-gallery">
-        <h4 class="news-modal-gallery-title"><i class="fas fa-images"></i> ${locale === 'th' ? 'ภาพกิจกรรมในงาน' : locale === 'zh' ? '活动相册' : 'Event Photo Gallery'} (${photos.length})</h4>
+        <h4 class="news-modal-gallery-title"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> ${locale === 'th' ? 'ภาพกิจกรรมในงาน' : locale === 'zh' ? '活动相册' : 'Event Photo Gallery'} (${photos.length})</h4>
         <div class="news-modal-gallery-grid">
           ${photos.map((p) => {
             const url = p.image_url || p.photo_url || '';
@@ -1316,12 +1480,26 @@ function newsArticleSection(page, locale) {
 }
 
 function bodyContent(page, locale) {
-  if (page.type === "success") return "";
+  const l = locales[locale];
+  if (page.type === "success") {
+    const lineHandle = siteSettings.line ? (siteSettings.line.startsWith('@') ? siteSettings.line : '@' + siteSettings.line) : '';
+    return `<section class="section">
+      <div class="section-heading">
+        <p class="eyebrow">${locale === "th" ? "ส่งข้อมูลสำเร็จ" : locale === "zh" ? "提交成功" : "Submission Received"}</p>
+        <h2>${locale === "th" ? "ขั้นตอนถัดไป" : locale === "zh" ? "接下来的步骤" : "Next Steps"}</h2>
+      </div>
+      <div class="hero-actions" style="justify-content: center;">
+        ${button(locale === "th" ? "กลับสู่หน้าแรก" : locale === "zh" ? "返回首页" : "Back to Home", localizedPath("/", locale), "primary")}
+        ${button(locale === "th" ? "โทรติดต่อโรงเรียน" : locale === "zh" ? "致电学校" : "Call School", `tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}`, "secondary")}
+        ${lineHandle ? `<a class="button ghost" href="https://line.me/R/ti/p/${escapeHtml(lineHandle)}" target="_blank" rel="noopener noreferrer">LINE ${escapeHtml(lineHandle)} &nearr;</a>` : ""}
+      </div>
+    </section>`;
+  }
   if (page.type === "news-article") return newsArticleSection(page, locale);
   if (page.type === "director") return directorFullMessage(page, locale);
   if (page.type === "home") return homeSections(page, locale);
   if (page.type === "about") return aboutSections(page, locale);
-  if (page.type === "programs") return `${programCards(locale)}${textSections({ ...page, sections: { [locale]: [[locale === "th" ? "ภาพรวมหลักสูตร" : "Overview", t(page, "summary", locale)]] } }, locale)}`;
+  if (page.type === "programs") return `${programCards(locale)}${textSections({ ...page, sections: { [locale]: [[locale === "th" ? "ภาพรวมหลักสูตร" : locale === "zh" ? "课程概览" : "Overview", t(page, "summary", locale)]] } }, locale)}`;
   if (page.type === "admissions") return admissions(locale);
   if (page.type === "steps") return admissions(locale);
   if (page.type === "fees") return fees(locale);
@@ -1343,7 +1521,8 @@ function structuredData(page, locale) {
     "@context": "https://schema.org",
     "@type": "School",
     name: "Somkidvittaya School",
-    alternateName: "โรงเรียนสมคิดวิทยา",
+    alternateName: ["โรงเรียนสมคิดวิทยา", "somkidvittaya学校"],
+    foundingDate: "1960-05-17",
     url: pageUrl("/", locale),
     logo: `${siteUrl}/assets/images/logo.png`,
     image: `${siteUrl}/assets/images/real-1.jpg`,
@@ -1353,12 +1532,50 @@ function structuredData(page, locale) {
       addressCountry: "TH",
       streetAddress: l.address || siteSettings.address
     },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: 12.6814,
+      longitude: 101.2816
+    },
+    areaServed: "Rayong, Thailand",
     telephone: siteSettings.phone,
     email: siteSettings.email,
     sameAs: [siteSettings.facebook, siteSettings.instagram, siteSettings.youtube].filter(Boolean)
   };
   
   const scripts = [`<script type="application/ld+json">${safeJsonForScript(org)}</script>`];
+
+  if (page.type === "faq" && Array.isArray(globals.faq?.[locale])) {
+    const faqLd = {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: globals.faq[locale].map(([q, a]) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: a
+        }
+      }))
+    };
+    scripts.push(`<script type="application/ld+json">${safeJsonForScript(faqLd)}</script>`);
+  }
+
+  if ((page.type === "admissions" || page.type === "steps") && Array.isArray(globals.admissionsSteps?.[locale])) {
+    const howToLd = {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      name: t(page, "title", locale),
+      description: t(page, "summary", locale),
+      step: globals.admissionsSteps[locale].map((stepTitle, idx) => ({
+        "@type": "HowToStep",
+        position: idx + 1,
+        name: stepTitle,
+        url: pageUrl("/admissions/apply/", locale)
+      }))
+    };
+    scripts.push(`<script type="application/ld+json">${safeJsonForScript(howToLd)}</script>`);
+  }
 
   if (page.type === "news-article" && page.newsItem) {
     const item = page.newsItem;
@@ -1463,7 +1680,8 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
   }
 
   const ogType = page.type === "news-article" ? "article" : "website";
-  const ogImage = page.ogImageUrl || absoluteAssetUrl(page.image, "real-1.jpg");
+  const resolvedPageImage = pageImage(page, locale);
+  const ogImage = page.ogImageUrl || absoluteAssetUrl(resolvedPageImage, "real-1.jpg");
   
   const alternates = Object.keys(locales).map((code) => `<link rel="alternate" hreflang="${code}" href="${pageUrl(page.path, code)}">`).join("\n  ");
   const xDefault = `<link rel="alternate" hreflang="x-default" href="${pageUrl(page.path, "th")}">`;
@@ -1476,6 +1694,7 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
   <meta name="view-transition" content="same-origin">
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
+  ${page.type === 'success' ? '<meta name="robots" content="noindex, nofollow">' : ''}
   <link rel="canonical" href="${pageUrl(page.path, locale)}">
   ${alternates}
   ${xDefault}
@@ -1493,7 +1712,7 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImage)}">
   
-  <link rel="preload" as="image" href="${assetPath(page.image, "real-1.jpg")}">
+  <link rel="preload" as="image" href="${assetPath(resolvedPageImage, "real-1.jpg")}">
   <link rel="preload" as="font" type="font/ttf" href="/assets/fonts/SukhumvitSet-Text.ttf" crossorigin>
   <link rel="preload" as="font" type="font/ttf" href="/assets/fonts/SukhumvitSet-SemiBold.ttf" crossorigin>
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=${faviconHash}">
@@ -1502,7 +1721,7 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=${faviconHash}">
   <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png?v=${faviconHash}">
   <link rel="shortcut icon" href="/favicon.ico?v=${faviconHash}">
-  <link rel="manifest" href="/site.webmanifest">
+  <link rel="manifest" href="/site.webmanifest?v=${faviconHash}">
   <meta name="theme-color" content="#091b30">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1549,8 +1768,29 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
       </div>
     </div>
   </div>
-  <script type="application/json" id="sv-news-data">${safeJsonForScript(getMergedNews(locale))}</script>
-  <script type="application/json" id="sv-albums-data">${safeJsonForScript(dynamicData.albums || [])}</script>
+  ${(page.id === "home" || page.type === "news" || page.type === "gallery") ? `<script type="application/json" id="sv-news-data">${safeJsonForScript(getMergedNews(locale))}</script>
+  <script type="application/json" id="sv-albums-data">${safeJsonForScript(dynamicData.albums || [])}</script>` : ""}
+  ${page.type === "faculty" ? `<!-- Faculty Profile Modal -->
+  <div id="faculty-modal" class="faculty-modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-faculty-name">
+    <div class="faculty-modal-backdrop" data-close-faculty-modal></div>
+    <div class="faculty-modal-dialog">
+      <button type="button" class="faculty-modal-close" data-close-faculty-modal aria-label="${locale === 'th' ? 'ปิดหน้าต่าง' : locale === 'zh' ? '关闭窗口' : 'Close modal'}">&times;</button>
+      <div class="faculty-modal-header">
+        <div class="faculty-modal-portrait" id="modal-faculty-portrait"></div>
+        <div class="faculty-modal-identity">
+          <span class="faculty-modal-badge" id="modal-faculty-category"></span>
+          <h2 class="faculty-modal-name" id="modal-faculty-name"></h2>
+          <p class="faculty-modal-altname" id="modal-faculty-altname"></p>
+          <p class="faculty-modal-position" id="modal-faculty-position"></p>
+        </div>
+      </div>
+      <div class="faculty-modal-body" id="modal-faculty-body"></div>
+      <div class="faculty-modal-footer">
+        <button type="button" class="button secondary small" data-close-faculty-modal>${locale === 'th' ? 'ปิดหน้าต่าง' : locale === 'zh' ? '关闭窗口' : 'Close'}</button>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="sv-faculty-data">${safeJsonForScript(getPublicFacultyProfiles(locale))}</script>` : ""}
   <script src="/main.js?v=${jsHash}" defer></script>
   <script src="https://unpkg.com/feather-icons@4.29.2/dist/feather.min.js" integrity="sha384-qEqAs1VsN9WH2myXDbiP2wGGIttL9bMRZBKCl54ZnzpDlVqbYANP9vMaoT/wvQcf" crossorigin="anonymous"></script>
 </body>
@@ -1617,7 +1857,7 @@ function copyAsset(src, destName) {
 }
 
 function buildSitemap() {
-  const urls = allPages.flatMap((page) => Object.keys(locales).map((locale) => {
+  const urls = allPages.filter((page) => page.type !== 'success').flatMap((page) => Object.keys(locales).map((locale) => {
     const lastmod = page.lastmod ? page.lastmod.toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
     return `<url><loc>${pageUrl(page.path, locale)}</loc><lastmod>${lastmod}</lastmod></url>`;
   })).join("");
@@ -1645,6 +1885,35 @@ const jsHash = crypto.createHash('md5').update(jsContent).digest('hex').substrin
 
 const faviconBuffer = readFileSync(join(root, "src/assets/favicon.ico"));
 const faviconHash = crypto.createHash('md5').update(faviconBuffer).digest('hex').substring(0, 8);
+
+const imageFilesToCopy = [];
+function collectImages(dir, prefix = "") {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectImages(full, rel);
+    } else if (entry.isFile()) {
+      const hash = crypto.createHash('md5').update(readFileSync(full)).digest('hex').substring(0, 8);
+      imageHashMap.set(rel, hash);
+      imageFilesToCopy.push(rel);
+    }
+  }
+}
+collectImages(join(root, "src/assets/images"));
+
+const videoFilesToCopy = [];
+const videosSrcDir = join(root, "src/assets/videos");
+if (existsSync(videosSrcDir)) {
+  for (const entry of readdirSync(videosSrcDir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || !entry.isFile() || !/\.(mp4|webm)$/i.test(entry.name)) continue;
+    const full = join(videosSrcDir, entry.name);
+    const hash = crypto.createHash('md5').update(readFileSync(full)).digest('hex').substring(0, 8);
+    videoHashMap.set(entry.name, hash);
+    videoFilesToCopy.push(entry.name);
+  }
+}
 
 for (const page of allPages) {
   for (const locale of Object.keys(locales)) writePage(page, locale, cssHash, jsHash, faviconHash);
@@ -1680,15 +1949,83 @@ for (const font of ['SukhumvitSet-Light.ttf', 'SukhumvitSet-SemiBold.ttf', 'Sukh
   }
 }
 
-for (const image of readdirSync(join(root, "src/assets/images"))) {
-  if (image.startsWith('.')) continue;
-  copyAsset(`src/assets/images/${image}`, `assets/images/${image}`);
+for (const relImage of imageFilesToCopy) {
+  copyAsset(`src/assets/images/${relImage}`, `assets/images/${relImage}`);
+}
+for (const vidFile of videoFilesToCopy) {
+  copyAsset(`src/assets/videos/${vidFile}`, `assets/videos/${vidFile}`);
 }
 
 copyAsset("src/admin/index.html", "admin/index.html");
 copyAsset("src/admin/config.yml", "admin/config.yml");
 
-writeFileSync(join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
+const llmsSummary = `# Somkidvittaya School (โรงเรียนสมคิดวิทยา | somkidvittaya学校)
+
+> Founded May 17, 1960 (66 years of learning) in Mueang Rayong, Rayong, Thailand; operated by Siritham Co., Ltd. Over 10,000 alumni across Pre-Prep School (1.5+ years), Prep School (Kindergarten), and Primary levels with Bilingual and Trilingual tracks.
+
+## Quick Facts
+- Brand Names: Somkidvittaya School (EN), โรงเรียนสมคิดวิทยา (TH), somkidvittaya学校 (ZH)
+- Licensee: Siritham Co., Ltd. (บริษัท ศิริธรรม จำกัด)
+- Location: ${siteSettings.address}
+- Phone: ${siteSettings.phone}
+- Email: ${siteSettings.email}
+- LINE Official: ${siteSettings.line}
+- Student Portal: ${portalUrl}
+- somkid+ Platform: ${somkidplusUrl}
+- Tuition Fees: Available upon request from the Admissions Office (${siteUrl}/admissions/fees/)
+
+## Core Pages (TH / EN / ZH)
+- Home: ${siteUrl}/ | ${siteUrl}/en/ | ${siteUrl}/zh/
+- About & 66-Year History: ${siteUrl}/about/ | ${siteUrl}/en/about/ | ${siteUrl}/zh/about/
+- Faculty Directory: ${siteUrl}/about/faculty/ | ${siteUrl}/en/about/faculty/ | ${siteUrl}/zh/about/faculty/
+- Academics Overview: ${siteUrl}/academics/ | ${siteUrl}/en/academics/ | ${siteUrl}/zh/academics/
+- Pre-Prep School (1.5+ years): ${siteUrl}/academics/pre-kindergarten/
+- Prep School (Early Years / Kindergarten): ${siteUrl}/academics/kindergarten/
+- Primary School: ${siteUrl}/academics/primary/
+- Admissions & Fees: ${siteUrl}/admissions/ | ${siteUrl}/admissions/fees/ | ${siteUrl}/admissions/faq/
+- News & Announcements: ${siteUrl}/news/ | ${siteUrl}/en/news/ | ${siteUrl}/zh/news/
+- Privacy Notice (PDPA): ${siteUrl}/privacy/ | ${siteUrl}/en/privacy/ | ${siteUrl}/zh/privacy/
+`;
+writeFileSync(join(dist, "llms.txt"), llmsSummary);
+
+const llmsFull = `${llmsSummary}
+## Academic Levels & Admissions Steps
+- Levels: Pre-Prep School (1.5+ years), Prep School (Early Years / Kindergarten), Primary (Grades 1-6)
+- Tracks: Bilingual Program (5-7 foreign teacher periods/week), Trilingual Program (upcoming)
+- Admissions Steps (EN): ${globals.admissionsSteps.en.join(' -> ')}
+- Admissions Steps (TH): ${globals.admissionsSteps.th.join(' -> ')}
+
+## Frequently Asked Questions (EN)
+${globals.faq.en.map(([q, a]) => `- Q: ${q}\n  A: ${a}`).join('\n')}
+
+## Frequently Asked Questions (TH)
+${globals.faq.th.map(([q, a]) => `- Q: ${q}\n  A: ${a}`).join('\n')}
+`;
+writeFileSync(join(dist, "llms-full.txt"), llmsFull);
+
+writeFileSync(join(dist, "robots.txt"), [
+  "User-agent: *",
+  "Allow: /",
+  "Disallow: /admin/",
+  "Disallow: /success/",
+  "Disallow: /en/success/",
+  "Disallow: /zh/success/",
+  "",
+  "User-agent: OAI-SearchBot",
+  "Allow: /",
+  "",
+  "User-agent: PerplexityBot",
+  "Allow: /",
+  "",
+  "User-agent: Claude-SearchBot",
+  "Allow: /",
+  "",
+  "User-agent: Google-Extended",
+  "Allow: /",
+  "",
+  `Sitemap: ${siteUrl}/sitemap.xml`,
+  ""
+].join("\n"));
 writeFileSync(join(dist, "sitemap.xml"), buildSitemap());
 writeFileSync(join(dist, "_redirects"), `/th/* /:splat 301\n`);
 

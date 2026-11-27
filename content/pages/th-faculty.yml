@@ -1,5 +1,6 @@
 id: faculty
-path: /about/faculty
+path: /about/faculty/
+nav: about
 type: faculty
 title: ทำเนียบบุคลากร
 eyebrow: Somkidvittaya School

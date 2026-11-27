@@ -2,7 +2,7 @@ lang: en
 id: kindergarten
 path: /academics/kindergarten/
 image: real-2.jpg
-title: Kindergarten
+title: Prep School
 eyebrow: Ages 3-6
 summary: >-
   A comprehensive Bilingual Program designed to foster all four developmental areas through Play-Based Learning, supported by close guidance under our Co-Teaching system.
@@ -39,4 +39,4 @@ sections:
 nav: academics
 
 seo:
-  en: ["Kindergarten | Somkidvittaya School Rayong", "A comprehensive Bilingual Program designed to foster all four developmental areas through Play-Based Learning, supported by close guidance under our Co-Teaching system."]
+  en: ["Prep School | Somkidvittaya School Rayong", "A comprehensive Bilingual Program designed to foster all four developmental areas through Play-Based Learning, supported by close guidance under our Co-Teaching system."]

@@ -29,6 +29,32 @@
           "title": "The Path of Stability",
           "text": "From the very first ring of the school bell, Somkidvittaya has served as a guiding compass for its students. The pioneering administration established discipline and moral integrity as steadfast pillars, passing down the ethos that this is not merely a place to impart knowledge, but an institution that shapes individuals of true value, character, and dignity."
         }
+      ],
+      "gallery": [
+        {
+          "image": "founders-thongyu-sian.webp",
+          "layout": "feature",
+          "year": "1960",
+          "caption": "Mr. Thongyoo Suksiri (Founder & School Manager) and Mrs. Sian Suksiri"
+        },
+        {
+          "image": "oldest-gate-1960s.webp",
+          "layout": "wide",
+          "year": "Early Era",
+          "caption": "Historic campus entrance gate bearing the original \"Anuban Somkidvittaya\" sign"
+        },
+        {
+          "image": "building-503.webp",
+          "layout": "landscape",
+          "year": "1960",
+          "caption": "Thongyoo Suksiri Memorial Building (503) — the school's original timber-and-concrete building"
+        },
+        {
+          "image": "bw-parade-early.webp",
+          "layout": "landscape",
+          "year": "Pioneering Years",
+          "caption": "Somkidvittaya student marching band parade in Rayong"
+        }
       ]
     },
     {
@@ -54,12 +80,38 @@
         {
           "year": "1995 - 2000",
           "title": "The Golden Age of \"Smart Infrastructure\" and Aesthetic Spaces",
-          "text": "The construction of Siritham Building 1 (1995) and Siritham Building 2 (1997)—spacious and modern reinforced concrete structures.<br><br>1998 - 2000: Comprehensive development of life-skills enhancement areas, including the cafeteria, the developmental training building (Mahasanook Building), the swimming pool, and the administrative building."
+          "text": "The construction of Siritham Building 1 (1995) and Siritham Building 2 (1997)—spacious and modern reinforced concrete structures.\n\n1998 - 2000: Comprehensive development of life-skills enhancement areas, including the cafeteria, the developmental training building (Mahasanook Building), the swimming pool, and the administrative building."
         },
         {
           "year": "1999",
           "title": "The Genesis of an Elegant Identity",
           "text": "The construction of the Thai Classical Dance and Music Activity Building served as a center for preserving Thai heritage. It marked the introduction of the high classical performing art of 'Khon,' which remains a vital instrument in cultivating refinement, concentration, and graceful discipline among Somkidvittaya students to this day."
+        }
+      ],
+      "gallery": [
+        {
+          "image": "sommai-suksiri.webp",
+          "layout": "portrait",
+          "year": "1965–1994",
+          "caption": "Mr. Sommai Suksiri — Former Chairman of the Executive Board & Licensee"
+        },
+        {
+          "image": "dr-sasithorn-suksiri.webp",
+          "layout": "portrait",
+          "year": "1990–2000",
+          "caption": "Dr. Sasithorn Suksiri — Former School Director"
+        },
+        {
+          "image": "sound-lab-1994.webp",
+          "layout": "landscape",
+          "year": "1994",
+          "caption": "English Sound Lab classroom led by native/foreign teachers"
+        },
+        {
+          "image": "khon-heritage.webp",
+          "layout": "landscape",
+          "year": "1999",
+          "caption": "Traditional Thai Khon performance by Somkidvittaya students"
         }
       ]
     },
