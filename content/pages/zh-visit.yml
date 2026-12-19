@@ -1,0 +1,12 @@
+lang: zh
+id: visit
+path: /visit/
+image: hero-campus.png
+title: 预约参观校园
+eyebrow: School Visit
+summary: 亲临 Somkidvittaya School 感受真实课堂与学习环境，并与招生团队面对面交流。
+type: visit
+nav: admissions
+
+seo:
+  zh: ["预约参观校园 | Somkidvittaya School 泰国罗勇", "在线预约参观 Somkidvittaya School（罗勇府），自由选择参观日期与时段。"]

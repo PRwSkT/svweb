@@ -430,6 +430,7 @@ function header(page, locale) {
                 <li><a href="${localizedPath('/admissions/process/', locale)}">${locale === 'th' ? 'ขั้นตอนการสมัคร' : locale === 'zh' ? '申请流程' : 'Admissions Process'}</a></li>
                 <li><a href="${localizedPath('/admissions/fees/', locale)}">${locale === 'th' ? 'ค่าธรรมเนียม' : locale === 'zh' ? '学费' : 'Fees'}</a></li>
                 <li><a href="${localizedPath('/admissions/faq/', locale)}">${locale === 'th' ? 'คำถามที่พบบ่อย' : locale === 'zh' ? '常见问题' : 'FAQ'}</a></li>
+                <li><a href="${localizedPath('/visit/', locale)}">${l.ctaTour}</a></li>
                 <li><a href="${localizedPath('/admissions/apply/', locale)}">${locale === 'th' ? 'กรอกใบสมัคร' : locale === 'zh' ? '立即申请' : 'Apply Now'}</a></li>
               </ul>
             </div>
@@ -454,7 +455,7 @@ function header(page, locale) {
         <img src="/assets/images/logo.png" alt="Somkidvittaya School Logo" class="brand-logo" width="60" height="60">
       </a>
       <nav id="site-nav" class="site-nav" data-site-nav>${navLinks}</nav>
-      <div class="header-actions" style="position: relative;">${languageSelect(page, locale)}${button(l.ctaTour, localizedPath("/contact/", locale), "primary small")}</div>
+      <div class="header-actions" style="position: relative;">${languageSelect(page, locale)}${button(l.ctaTour, localizedPath("/visit/", locale), "primary small")}</div>
       <button class="menu-button" type="button" data-menu-button aria-expanded="false" aria-controls="site-nav" aria-label="${locale === "th" ? "เปิดเมนูหลัก" : locale === "en" ? "Open main menu" : "打开主菜单"}"><span></span><span></span><span></span></button>
     </div>
   </header>`;
@@ -472,7 +473,7 @@ function footer(locale) {
       <div class="footer-links">
         <a href="${localizedPath("/admissions/", locale)}">${l.ctaApply}</a>
         <a href="${localizedPath("/parents/", locale)}">${l.portal}</a>
-        <a href="${localizedPath("/contact/", locale)}">${l.ctaTour}</a>
+        <a href="${localizedPath("/visit/", locale)}">${l.ctaTour}</a>
         <a href="${localizedPath("/privacy/", locale)}">${locale === "th" ? "ประกาศความเป็นส่วนตัว" : locale === "en" ? "Privacy Policy" : "隐私声明"}</a>
       </div>
     </div>
@@ -506,7 +507,7 @@ function footer(locale) {
       <img src="/assets/images/sv-graphic.png" loading="lazy" alt="" aria-hidden="true" width="500" height="500">
     </div>
   </footer>
-  <div class="mobile-cta">${button(locale === "th" ? "โทร" : locale === "en" ? "Call" : "电话", `tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}`, "ghost")}${button(l.ctaApply, localizedPath("/admissions/apply/", locale), "primary")}${button(l.ctaTour, localizedPath("/contact/", locale), "secondary")}</div>`;
+  <div class="mobile-cta">${button(locale === "th" ? "โทร" : locale === "en" ? "Call" : "电话", `tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}`, "ghost")}${button(l.ctaApply, localizedPath("/admissions/apply/", locale), "primary")}${button(l.ctaTour, localizedPath("/visit/", locale), "secondary")}</div>`;
 }
 
 function hero(page, locale) {
@@ -552,7 +553,7 @@ function hero(page, locale) {
         <p class="eyebrow">${escapeHtml(t(page, "eyebrow", locale))}</p>
         <h1>${escapeHtml(t(page, "title", locale))}</h1>
         <p class="lead">${escapeHtml(t(page, "summary", locale))}</p>
-        ${page.type !== 'success' ? `<div class="hero-actions">${button(l.ctaTour, localizedPath("/contact/", locale), "primary")}${button(l.ctaApply, localizedPath("/admissions/apply/", locale), "secondary")}${button(l.ctaGuide, localizedPath("/academics/", locale), "ghost inverse")}</div>` : ""}
+        ${page.type !== 'success' && page.type !== 'visit' ? `<div class="hero-actions">${button(l.ctaTour, localizedPath("/visit/", locale), "primary")}${button(l.ctaApply, localizedPath("/admissions/apply/", locale), "secondary")}${button(l.ctaGuide, localizedPath("/academics/", locale), "ghost inverse")}</div>` : ""}
         ${isHome ? `<div class="slider-controls">
           <span class="slider-indicator">01 / 0${slides.length}</span>
           <button class="slider-arrow prev" type="button" aria-label="${locale === "th" ? "ภาพก่อนหน้า" : locale === "en" ? "Previous slide" : "上一张"}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -948,10 +949,195 @@ function formSection(locale, name = "contact") {
   </form></section>`;
 }
 
+function schoolVisitSection(locale) {
+  const isEn = locale === "en";
+  const isZh = locale === "zh";
+  const tx = {
+    step1: isEn ? "1. Select Date & Session" : isZh ? "1. 选择参观日期与时段" : "1. เลือกวันและรอบเวลา",
+    step2: isEn ? "2. Family Information" : isZh ? "2. 填写家庭信息" : "2. ข้อมูลผู้ปกครองและนักเรียน",
+    sessionTitle: isEn ? "Available Sessions" : isZh ? "可选时段" : "รอบเวลาที่เปิดรับ",
+    parentName: isEn ? "Parent / Guardian Name *" : isZh ? "家长姓名 *" : "ชื่อ-นามสกุลผู้ปกครอง *",
+    phone: isEn ? "Phone Number *" : isZh ? "联系电话 *" : "เบอร์โทรศัพท์ *",
+    email: isEn ? "Email (for calendar confirmation)" : isZh ? "电子邮箱（接收日历确认）" : "อีเมล (สำหรับรับใบยืนยันและปฏิทิน)",
+    lineId: isEn ? "LINE ID (optional)" : isZh ? "LINE ID（选填）" : "LINE ID (ถ้ามี)",
+    studentName: isEn ? "Child's Name / Nickname" : isZh ? "孩子姓名 / 昵称" : "ชื่อหรือชื่อเล่นน้อง",
+    ageGrade: isEn ? "Current Age / Grade" : isZh ? "年龄 / 当前年级" : "อายุ / ระดับชั้นปัจจุบัน",
+    level: isEn ? "Programme of Interest" : isZh ? "意向学段" : "ระดับชั้นที่สนใจ",
+    guests: isEn ? "Number of Visitors" : isZh ? "参观人数" : "จำนวนผู้เข้าชม (ท่าน)",
+    notes: isEn ? "Questions or special requests" : isZh ? "备注或咨询事项" : "คำถามหรือความต้องการเพิ่มเติม",
+    submit: isEn ? "Confirm School Visit" : isZh ? "确认预约参观" : "ยืนยันการนัดเยี่ยมชม",
+    pdpa: isEn
+      ? `I consent to Somkidvittaya School processing my data under the <a href="${localizedPath('/privacy/', locale)}" target="_blank" rel="noopener noreferrer">Privacy Notice (PDPA)</a>.`
+      : isZh
+      ? `我同意 Somkidvittaya School 依据 <a href="${localizedPath('/privacy/', locale)}" target="_blank" rel="noopener noreferrer">隐私声明 (PDPA)</a> 处理预约信息。`
+      : `ข้าพเจ้ายินยอมให้โรงเรียนสมคิดวิทยาใช้ข้อมูลเพื่อนัดหมายเยี่ยมชมตาม <a href="${localizedPath('/privacy/', locale)}" target="_blank" rel="noopener noreferrer">ประกาศความเป็นส่วนตัว (PDPA)</a>`,
+    levels: isEn
+      ? [
+          ["pre_k", "Pre-Prep School (1.5+ years)"],
+          ["kindergarten", "Kindergarten (K.1 – K.3)"],
+          ["primary", "Primary School (P.1 – P.6)"],
+          ["other", "Other / Undecided"],
+        ]
+      : isZh
+      ? [
+          ["pre_k", "幼儿预备班 (1.5岁+)"],
+          ["kindergarten", "幼儿园 (K.1 – K.3)"],
+          ["primary", "小学部 (P.1 – P.6)"],
+          ["other", "其他 / 待定"],
+        ]
+      : [
+          ["pre_k", "เตรียมอนุบาล (Pre-Prep 1.5 ปี+)"],
+          ["kindergarten", "อนุบาล (อ.1 – อ.3)"],
+          ["primary", "ประถมศึกษา (ป.1 – ป.6)"],
+          ["other", "อื่น ๆ / ยังไม่ระบุ"],
+        ],
+    infoNote: isEn
+      ? "Campus tours last approximately 60–90 minutes and are open on school days (Monday – Friday, excluding public holidays)."
+      : isZh
+      ? "每次校园参观约需 60–90 分钟，开放时间为周一至周五（节假日除外）。"
+      : "ใช้เวลาเยี่ยมชมประมาณ 60–90 นาที เปิดรับในวันจันทร์–ศุกร์ (เว้นวันหยุดนักขัตฤกษ์และวันหยุดโรงเรียน)",
+  };
+
+  return `<style>
+    .sv-visit-wrap { max-width: 1080px; margin: 0 auto; }
+    .sv-visit-note { font-size: 14px; color: #52524c; margin: 0 0 28px; padding-left: 14px; border-left: 2.5px solid #173d66; }
+    .sv-visit-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 32px; align-items: start; }
+    @media (max-width: 860px) { .sv-visit-grid { grid-template-columns: 1fr; gap: 24px; } }
+    .sv-visit-card { background: #ffffff; border: 1px solid rgba(23, 61, 102, 0.12); border-radius: 14px; padding: 26px; }
+    .sv-visit-card h3 { margin: 0 0 18px; font-size: 17px; color: #173d66; font-weight: 700; }
+    .sv-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .sv-cal-title { font-size: 15px; font-weight: 700; color: #173d66; }
+    .sv-cal-nav { width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(23, 61, 102, 0.16); background: #fff; color: #173d66; cursor: pointer; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+    .sv-cal-nav:hover { background: #f4f3ee; }
+    .sv-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .sv-cal-dow { font-size: 11.5px; font-weight: 600; color: #84847c; padding: 4px 0; }
+    .sv-cal-day { height: 38px; border-radius: 8px; border: 1px solid transparent; background: transparent; font-size: 13.5px; font-weight: 500; cursor: pointer; color: #1a202c; transition: background 120ms ease, border-color 120ms ease; }
+    .sv-cal-day.open { background: #f7f6f1; border-color: rgba(23, 61, 102, 0.12); color: #173d66; font-weight: 600; }
+    .sv-cal-day.open:hover { border-color: #173d66; background: #eeece4; }
+    .sv-cal-day.selected { background: #6e0d22 !important; border-color: #6e0d22 !important; color: #ffffff !important; }
+    .sv-cal-day.closed { color: #c4c4bc; cursor: not-allowed; }
+    .sv-cal-status { font-size: 12px; color: #84847c; margin-top: 10px; min-height: 18px; }
+    .sv-slots-wrap { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(23, 61, 102, 0.1); }
+    .sv-slots-wrap h4 { margin: 0 0 12px; font-size: 13.5px; font-weight: 700; color: #173d66; }
+    .sv-slot-list { display: flex; flex-direction: column; gap: 8px; }
+    .sv-slot-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(23, 61, 102, 0.16); background: #fff; cursor: pointer; text-align: left; font-family: inherit; transition: border-color 140ms ease, background 140ms ease; }
+    .sv-slot-btn:hover:not(:disabled) { border-color: #173d66; background: #faf9f6; }
+    .sv-slot-btn.active { border-color: #6e0d22; background: rgba(110, 13, 34, 0.04); }
+    .sv-slot-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sv-slot-label { font-size: 14px; font-weight: 600; color: #173d66; }
+    .sv-slot-meta { font-size: 12px; color: #6e0d22; font-weight: 600; }
+    .sv-muted { font-size: 13px; color: #84847c; margin: 0; }
+    .sv-selected-bar { padding: 11px 14px; border-radius: 10px; background: #f4f3ee; border: 1px solid rgba(23, 61, 102, 0.1); font-size: 13px; color: #52524c; margin-bottom: 18px; }
+    .sv-selected-bar.has-selection { background: rgba(23, 61, 102, 0.06); border-color: rgba(23, 61, 102, 0.22); color: #173d66; font-weight: 600; }
+    .sv-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 600px) { .sv-form-grid { grid-template-columns: 1fr; } }
+    .sv-form-grid .full { grid-column: 1 / -1; }
+    .sv-field label { display: block; font-size: 12.5px; font-weight: 600; color: #173d66; margin-bottom: 5px; }
+    .sv-field input, .sv-field select, .sv-field textarea { width: 100%; padding: 10px 12px; border: 1px solid rgba(23, 61, 102, 0.2); border-radius: 8px; background: #fff; color: #1a202c; font-size: 16px; font-family: inherit; box-sizing: border-box; }
+    @media (min-width: 769px) { .sv-field input, .sv-field select, .sv-field textarea { font-size: 14.5px; } }
+    .sv-field input:focus, .sv-field select:focus, .sv-field textarea:focus { outline: none; border-color: #173d66; box-shadow: 0 0 0 3px rgba(23, 61, 102, 0.08); }
+    .sv-error { color: #b91c1c; font-size: 13px; font-weight: 600; margin: 12px 0 0; min-height: 18px; }
+    .sv-confirm-card { max-width: 560px; margin: 0 auto; background: #fff; border: 1px solid rgba(23, 61, 102, 0.14); border-top: 3px solid #6e0d22; border-radius: 14px; padding: 36px 28px; text-align: center; }
+    .sv-confirm-code { display: inline-block; padding: 6px 14px; border-radius: 8px; background: #f4f3ee; color: #173d66; font-size: 13px; margin-bottom: 14px; }
+    .sv-confirm-card h2 { margin: 0 0 8px; color: #173d66; font-size: 22px; }
+    .sv-confirm-sub { margin: 0 0 24px; font-size: 14px; color: #52524c; }
+    .sv-confirm-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; padding: 16px; background: #faf9f6; border-radius: 10px; border: 1px solid rgba(23, 61, 102, 0.08); margin-bottom: 24px; }
+    .sv-confirm-meta span { display: block; font-size: 11.5px; color: #84847c; }
+    .sv-confirm-meta strong { font-size: 14px; color: #173d66; }
+    .sv-confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 18px; }
+    .sv-link-reset { background: none; border: none; color: #52524c; font-size: 13px; text-decoration: underline; cursor: pointer; font-family: inherit; }
+  </style>
+  <section class="section">
+    <div id="sv-visit-app" class="sv-visit-wrap" data-locale="${locale}" data-api-base="https://sv-portal.somkidvittaya.ac.th">
+      <div id="svVisitBookingPanel">
+        <p class="sv-visit-note">${tx.infoNote}</p>
+        <div class="sv-visit-grid">
+          <div class="sv-visit-card">
+            <h3>${tx.step1}</h3>
+            <div class="sv-cal-head">
+              <button type="button" id="svCalPrev" class="sv-cal-nav" aria-label="Previous month">&lsaquo;</button>
+              <span id="svCalTitle" class="sv-cal-title"></span>
+              <button type="button" id="svCalNext" class="sv-cal-nav" aria-label="Next month">&rsaquo;</button>
+            </div>
+            <div id="svCalGrid" class="sv-cal-grid"></div>
+            <div id="svCalStatus" class="sv-cal-status"></div>
+            <div class="sv-slots-wrap">
+              <h4>${tx.sessionTitle}</h4>
+              <div id="svSlotList" class="sv-slot-list"></div>
+            </div>
+          </div>
+
+          <div class="sv-visit-card">
+            <h3>${tx.step2}</h3>
+            <div id="svSelectedSummary" class="sv-selected-bar"></div>
+            <form id="svVisitForm" class="sv-form-grid">
+              <div class="sv-field full">
+                <label for="sv-parent-name">${tx.parentName}</label>
+                <input id="sv-parent-name" name="parent_name" type="text" required autocomplete="name" />
+              </div>
+              <div class="sv-field">
+                <label for="sv-phone">${tx.phone}</label>
+                <input id="sv-phone" name="phone" type="tel" required autocomplete="tel" />
+              </div>
+              <div class="sv-field">
+                <label for="sv-email">${tx.email}</label>
+                <input id="sv-email" name="email" type="email" autocomplete="email" />
+              </div>
+              <div class="sv-field">
+                <label for="sv-line">${tx.lineId}</label>
+                <input id="sv-line" name="line_id" type="text" />
+              </div>
+              <div class="sv-field">
+                <label for="sv-guests">${tx.guests}</label>
+                <select id="sv-guests" name="guests_count">
+                  <option value="1">1</option>
+                  <option value="2" selected>2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5+</option>
+                </select>
+              </div>
+              <div class="sv-field">
+                <label for="sv-student">${tx.studentName}</label>
+                <input id="sv-student" name="student_name" type="text" />
+              </div>
+              <div class="sv-field">
+                <label for="sv-age">${tx.ageGrade}</label>
+                <input id="sv-age" name="student_age_or_grade" type="text" />
+              </div>
+              <div class="sv-field full">
+                <label for="sv-level">${tx.level}</label>
+                <select id="sv-level" name="interested_level">
+                  ${tx.levels.map(([v, lbl]) => `<option value="${v}">${escapeHtml(lbl)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="sv-field full">
+                <label for="sv-notes">${tx.notes}</label>
+                <textarea id="sv-notes" name="notes" rows="3"></textarea>
+              </div>
+              <div class="full form-pdpa">
+                <label class="form-pdpa-label" for="sv-pdpa">
+                  <input type="checkbox" id="sv-pdpa" required />
+                  <span>${tx.pdpa}</span>
+                </label>
+              </div>
+              <div class="full">
+                <button id="svVisitSubmit" type="submit" class="button primary" style="width:100%;">${tx.submit}</button>
+                <div id="svVisitError" class="sv-error" role="alert"></div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div id="svVisitSuccessPanel" style="display:none;"></div>
+    </div>
+  </section>`;
+}
+
 function contact(locale) {
   const l = locales[locale];
   return `<section class="section contact-grid">
-    <div class="contact-card"><h2>${locale === "th" ? "ข้อมูลติดต่อ" : locale === "en" ? "Contact Information" : "联系方式"}</h2><p>${locale === "th" ? "โรงเรียนสมคิดวิทยา" : locale === "zh" ? "somkidvittaya学校" : "Somkidvittaya School"}<br>${escapeHtml(l.address || siteSettings.address).replace(/\n/g, "<br>")}<br>Tel: ${escapeHtml(siteSettings.phone)}<br>Email: ${escapeHtml(siteSettings.email)}${siteSettings.line ? `<br>LINE: ${escapeHtml(siteSettings.line)}` : ''}</p><div class="hero-actions">${button(locales[locale].ctaTour, "#contact-form", "primary")}${button(locale === "th" ? "โทรหาเรา" : locale === "en" ? "Call Us" : "致电", `tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}`, "secondary")}</div></div>
+    <div class="contact-card"><h2>${locale === "th" ? "ข้อมูลติดต่อ" : locale === "en" ? "Contact Information" : "联系方式"}</h2><p>${locale === "th" ? "โรงเรียนสมคิดวิทยา" : locale === "zh" ? "somkidvittaya学校" : "Somkidvittaya School"}<br>${escapeHtml(l.address || siteSettings.address).replace(/\n/g, "<br>")}<br>Tel: ${escapeHtml(siteSettings.phone)}<br>Email: ${escapeHtml(siteSettings.email)}${siteSettings.line ? `<br>LINE: ${escapeHtml(siteSettings.line)}` : ''}</p><div class="hero-actions">${button(locales[locale].ctaTour, localizedPath("/visit/", locale), "primary")}${button(locale === "th" ? "โทรหาเรา" : locale === "en" ? "Call Us" : "致电", `tel:${siteSettings.phone.replace(/[^0-9+]/g, '')}`, "secondary")}</div></div>
     <div class="map-wrapper" style="width: 100%; height: 100%; min-height: 400px; background: #e0e0e0; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow);">
       <iframe title="Map to Somkidvittaya School Rayong" loading="lazy" style="width:100%; height:100%; border:0;" src="https://maps.google.com/maps?q=${encodeURIComponent('โรงเรียนสมคิดวิทยา')}&t=&z=16&ie=UTF8&iwloc=B&output=embed" allowfullscreen="" referrerpolicy="no-referrer-when-downgrade" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
     </div>
@@ -1509,6 +1695,7 @@ function bodyContent(page, locale) {
   if (page.type === "parents") return parents(page, locale);
   if (page.type === "news") return newsArchive(locale);
   if (page.type === "contact") return contact(locale);
+  if (page.type === "visit") return schoolVisitSection(locale);
   if (page.type === "faculty") return facultyDirectory(locale);
   if (page.type === "documents") return documentHub(locale);
   if (page.type === "gallery") return photoGallery(locale);
@@ -1715,12 +1902,12 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
   <link rel="preload" as="image" href="${assetPath(resolvedPageImage, "real-1.jpg")}">
   <link rel="preload" as="font" type="font/ttf" href="/assets/fonts/SukhumvitSet-Text.ttf" crossorigin>
   <link rel="preload" as="font" type="font/ttf" href="/assets/fonts/SukhumvitSet-SemiBold.ttf" crossorigin>
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=${faviconHash}">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=${faviconHash}">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=${faviconHash}">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=${faviconHash}">
-  <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png?v=${faviconHash}">
-  <link rel="shortcut icon" href="/favicon.ico?v=${faviconHash}">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32-${faviconHash}.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16-${faviconHash}.png">
+  <link rel="icon" type="image/x-icon" href="/favicon-${faviconHash}.ico">
+  <link rel="shortcut icon" href="/favicon-${faviconHash}.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-${faviconHash}.png">
+  <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-${faviconHash}.png">
   <link rel="manifest" href="/site.webmanifest?v=${faviconHash}">
   <meta name="theme-color" content="#091b30">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1792,6 +1979,7 @@ function html(page, locale, cssHash, jsHash, faviconHash) {
   </div>
   <script type="application/json" id="sv-faculty-data">${safeJsonForScript(getPublicFacultyProfiles(locale))}</script>` : ""}
   <script src="/main.js?v=${jsHash}" defer></script>
+  ${page.type === "visit" ? `<script src="/visit.js?v=${jsHash}" defer></script>` : ""}
   <script src="https://unpkg.com/feather-icons@4.29.2/dist/feather.min.js" integrity="sha384-qEqAs1VsN9WH2myXDbiP2wGGIttL9bMRZBKCl54ZnzpDlVqbYANP9vMaoT/wvQcf" crossorigin="anonymous"></script>
 </body>
 </html>`;
@@ -1921,6 +2109,7 @@ for (const page of allPages) {
   
 writeFileSync(join(dist, "styles.css"), minifiedCss);
 copyAsset("src/main.js", "main.js");
+copyAsset("src/visit.js", "visit.js");
 
 // Copy Favicons and Web App Manifest
 const faviconFiles = [
@@ -1938,6 +2127,18 @@ const faviconFiles = [
 for (const file of faviconFiles) {
   if (existsSync(join(root, "src", "assets", file))) {
     copyAsset(`src/assets/${file}`, file);
+  }
+}
+// Also emit filename-hashed favicon copies so Safari drops stale per-path favicon caches
+const hashedFavicons = [
+  ['favicon.ico', `favicon-${faviconHash}.ico`],
+  ['favicon-32x32.png', `favicon-32x32-${faviconHash}.png`],
+  ['favicon-16x16.png', `favicon-16x16-${faviconHash}.png`],
+  ['apple-touch-icon.png', `apple-touch-icon-${faviconHash}.png`]
+];
+for (const [srcFile, destFile] of hashedFavicons) {
+  if (existsSync(join(root, "src", "assets", srcFile))) {
+    copyAsset(`src/assets/${srcFile}`, destFile);
   }
 }
 

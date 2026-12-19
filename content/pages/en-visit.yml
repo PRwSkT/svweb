@@ -1,0 +1,12 @@
+lang: en
+id: visit
+path: /visit/
+image: hero-campus.png
+title: Book a School Visit
+eyebrow: School Visit
+summary: Experience our learning spaces, classrooms, and campus atmosphere in person, and meet our Admissions team.
+type: visit
+nav: admissions
+
+seo:
+  en: ["Book a School Visit | Somkidvittaya School Rayong", "Schedule a personalised campus tour at Somkidvittaya School, Rayong. Choose your preferred date and session online."]
