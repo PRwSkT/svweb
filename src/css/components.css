@@ -2069,10 +2069,6 @@ p.drop-cap::first-letter { font-size: 4.5rem; font-weight: 700; color: var(--sv-
 .site-header.scrolled {
   background: rgba(255, 255, 255, 0.98);
 }
-.site-header:not(.scrolled):not(.menu-open) .mega-menu {
-  background: rgba(9, 27, 48, 0.94);
-  backdrop-filter: blur(10px);
-}
 .review-carousel-dots .review-dot {
   position: relative;
 }
